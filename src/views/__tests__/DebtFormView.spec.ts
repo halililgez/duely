@@ -50,7 +50,7 @@ async function fillSingle(w: ReturnType<typeof mount>) {
   await w.find('input[type="date"]').setValue('2027-01-20')
 }
 
-function oneInstallmentDebt(): Debt {
+function oneInstallmentDebt(over: Partial<Debt> = {}): Debt {
   return {
     id: 'd1',
     name: 'Kısa kredi',
@@ -68,6 +68,7 @@ function oneInstallmentDebt(): Debt {
     installments: [
       { id: 'i1', seq: 1, dueDate: '2026-12-10', amount: 100000, paidAt: null, paidAmount: null },
     ],
+    ...over,
   }
 }
 
@@ -152,5 +153,36 @@ describe('DebtFormView', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
     expect(save.mock.calls[0]![1]).toBeNull()
+  })
+
+  it('düzenlemede Kredi kartı seçmek taksitli planı tek ödemeye çevirmez', async () => {
+    const multi = oneInstallmentDebt({ installmentCount: 12 })
+    const { wrapper } = await setup('/borclar/d1/duzenle', { id: 'd1' }, [multi])
+    await button(wrapper, 'Kredi kartı').trigger('click')
+    expect(button(wrapper, 'Taksitli').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('zaten seçili Kredi kartına tekrar basmak Taksitli seçimini bozmaz', async () => {
+    const { wrapper } = await setup('/borclar/yeni')
+    await button(wrapper, 'Kredi kartı').trigger('click')
+    await button(wrapper, 'Taksitli').trigger('click')
+    await button(wrapper, 'Kredi kartı').trigger('click')
+    expect(button(wrapper, 'Taksitli').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('hafta sonu kaydırmalı eski 1 taksitli borç değişmeden kaydedilince plana dokunulmaz', async () => {
+    const legacy = oneInstallmentDebt({
+      firstDueDate: '2026-12-12',
+      paymentDay: 31,
+      shiftWeekend: true,
+      installments: [
+        { id: 'i1', seq: 1, dueDate: '2026-12-14', amount: 100000, paidAt: null, paidAmount: null },
+      ],
+    })
+    const { wrapper, save } = await setup('/borclar/d1/duzenle', { id: 'd1' }, [legacy])
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(save.mock.calls[0]![1]).toBeNull()
+    expect(save.mock.calls[0]![0]).toMatchObject({ paymentDay: 31, shiftWeekend: true })
   })
 })

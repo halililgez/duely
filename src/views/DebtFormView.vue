@@ -64,8 +64,9 @@ const single = computed(() => form.plan === 'single')
 
 /** Kredi kartı borcu genelde tek seferliktir; seçilince Tek ödeme önerilir (değiştirilebilir). */
 function selectType(type: DebtType) {
+  // Yalnızca yeni borçta ve tür gerçekten değişince; düzenlemede plan sessizce tek ödemeye dönmesin.
+  if (!isEdit.value && type === 'credit_card' && form.type !== type) form.plan = 'single'
   form.type = type
-  if (type === 'credit_card') form.plan = 'single'
 }
 
 // Ödeme günü elle değiştirilmediyse ilk ödeme tarihinin gününü izlesin.
@@ -115,12 +116,15 @@ onMounted(async () => {
 
 /** Formdan üretilen plan (önizleme) ya da doğrulama hatası. */
 /** Plan girdileri; tek ödemede gizli alanların eski değerleri yok sayılır. */
-const scheduleInput = computed(() =>
-  single.value
+const scheduleInput = computed(() => {
+  const d = existing.value
+  // Düzenlemede tarih değişmediyse eski kaydın ödeme günü/kaydırma ayarı korunur (plan yeniden üretilmesin).
+  const keep = d !== null && d.installmentCount === 1 && form.firstDueDate === d.firstDueDate
+  return single.value
     ? {
         count: 1 as number | null,
-        paymentDay: form.firstDueDate ? dayOf(form.firstDueDate) : null,
-        shiftWeekend: false,
+        paymentDay: keep ? d.paymentDay : form.firstDueDate ? dayOf(form.firstDueDate) : null,
+        shiftWeekend: keep ? d.shiftWeekend : false,
         amountKind: 'installment' as const,
         paidCount: 0,
       }
@@ -130,8 +134,8 @@ const scheduleInput = computed(() =>
         shiftWeekend: form.shiftWeekend,
         amountKind: form.amountKind,
         paidCount: isEdit.value ? 0 : (form.paidCount ?? 0),
-      },
-)
+      }
+})
 
 function dayOf(date: string): number | null {
   try {
