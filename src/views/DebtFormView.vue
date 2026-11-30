@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import MoneyInput from '@/components/MoneyInput.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import { useDebtsStore } from '@/stores/debts'
@@ -14,7 +14,13 @@ import {
   type DebtType,
   type Installment,
 } from '@/domain/debt'
-import { formatTRDate, parseIso, todayInIstanbul } from '@/domain/dates'
+import {
+  defaultDueDate,
+  formatTRDate,
+  isYearMonth,
+  parseIso,
+  todayInIstanbul,
+} from '@/domain/dates'
 import { sumKurus, type Kurus } from '@/domain/money'
 import { errorMessage } from '@/data/errors'
 
@@ -22,6 +28,7 @@ const props = defineProps<{ id?: string }>()
 const store = useDebtsStore()
 const ui = useUiStore()
 const router = useRouter()
+const route = useRoute()
 
 const isEdit = computed(() => !!props.id)
 const existing = ref<Debt | null>(null)
@@ -29,20 +36,37 @@ const loadError = ref<string | null>(null)
 const saving = ref(false)
 const submitted = ref(false)
 
+// Borçlar ekranında açık olan ay (?ay=) ilk ödeme tarihine gelir.
+const initialDate = defaultDueDate(
+  todayInIstanbul(),
+  isYearMonth(route.query.ay) ? route.query.ay : null,
+)
+
+type PlanKind = 'single' | 'installments'
+
 const form = reactive({
   name: '',
   type: 'bank_loan' as DebtType,
+  plan: 'installments' as PlanKind,
   creditor: '',
   amountKind: 'installment' as 'installment' | 'total',
   amount: null as Kurus | null,
   count: 12 as number | null,
-  firstDueDate: todayInIstanbul(),
-  paymentDay: Number(todayInIstanbul().slice(8, 10)) as number | null,
+  firstDueDate: initialDate,
+  paymentDay: Number(initialDate.slice(8, 10)) as number | null,
   shiftWeekend: false,
   paidCount: 0 as number | null,
   principal: null as Kurus | null,
   notes: '',
 })
+
+const single = computed(() => form.plan === 'single')
+
+/** Kredi kartı borcu genelde tek seferliktir; seçilince Tek ödeme önerilir (değiştirilebilir). */
+function selectType(type: DebtType) {
+  form.type = type
+  if (type === 'credit_card') form.plan = 'single'
+}
 
 // Ödeme günü elle değiştirilmediyse ilk ödeme tarihinin gününü izlesin.
 const paymentDayTouched = ref(false)
@@ -71,6 +95,7 @@ onMounted(async () => {
     Object.assign(form, {
       name: debt.name,
       type: debt.type,
+      plan: debt.installmentCount === 1 ? 'single' : 'installments',
       creditor: debt.creditor ?? '',
       amountKind: 'installment',
       amount: debt.installmentAmount,
@@ -89,19 +114,48 @@ onMounted(async () => {
 })
 
 /** Formdan üretilen plan (önizleme) ya da doğrulama hatası. */
+/** Plan girdileri; tek ödemede gizli alanların eski değerleri yok sayılır. */
+const scheduleInput = computed(() =>
+  single.value
+    ? {
+        count: 1 as number | null,
+        paymentDay: form.firstDueDate ? dayOf(form.firstDueDate) : null,
+        shiftWeekend: false,
+        amountKind: 'installment' as const,
+        paidCount: 0,
+      }
+    : {
+        count: form.count,
+        paymentDay: form.paymentDay,
+        shiftWeekend: form.shiftWeekend,
+        amountKind: form.amountKind,
+        paidCount: isEdit.value ? 0 : (form.paidCount ?? 0),
+      },
+)
+
+function dayOf(date: string): number | null {
+  try {
+    return parseIso(date).day
+  } catch {
+    return null
+  }
+}
+
 const preview = computed<{ plan: Installment[] } | { error: string }>(() => {
+  const input = scheduleInput.value
   if (form.amount === null) return { error: 'Tutarı gir.' }
-  if (!form.count) return { error: 'Taksit sayısını gir.' }
-  if (!form.firstDueDate) return { error: 'İlk ödeme tarihini seç.' }
-  if (!form.paymentDay) return { error: 'Ödeme gününü gir.' }
+  if (!input.count) return { error: 'Taksit sayısını gir.' }
+  if (!form.firstDueDate)
+    return { error: single.value ? 'Ödeme tarihini seç.' : 'İlk ödeme tarihini seç.' }
+  if (!input.paymentDay) return { error: 'Ödeme gününü gir.' }
   try {
     const plan = generateSchedule({
-      count: form.count,
+      count: input.count,
       firstDueDate: form.firstDueDate,
-      paymentDay: form.paymentDay,
-      shiftWeekend: form.shiftWeekend,
-      amount: { kind: form.amountKind, value: form.amount },
-      paidCount: isEdit.value ? 0 : (form.paidCount ?? 0),
+      paymentDay: input.paymentDay,
+      shiftWeekend: input.shiftWeekend,
+      amount: { kind: input.amountKind, value: form.amount },
+      paidCount: input.paidCount,
     })
     // Düzenlemede mevcut ödendi işaretlerini önizlemeye de taşı.
     return { plan: existing.value ? carryOverPayments(plan, existing.value.installments) : plan }
@@ -119,17 +173,18 @@ const interest = computed(() =>
 /** Düzenlemede plan girdileri değişti mi? Değişmediyse taksitlere dokunulmaz. */
 const scheduleChanged = computed(() => {
   const d = existing.value
+  const input = scheduleInput.value
   if (!d || !plan.value) return true
   if (
-    form.count !== d.installmentCount ||
+    input.count !== d.installmentCount ||
     form.firstDueDate !== d.firstDueDate ||
-    form.paymentDay !== d.paymentDay ||
-    form.shiftWeekend !== d.shiftWeekend
+    input.paymentDay !== d.paymentDay ||
+    input.shiftWeekend !== d.shiftWeekend
   ) {
     return true
   }
   // Tutar alanı: taksit modunda kayıtlı taksit tutarıyla, toplam modunda mevcut plan toplamıyla kıyasla.
-  return form.amountKind === 'installment'
+  return input.amountKind === 'installment'
     ? form.amount !== d.installmentAmount
     : form.amount !== sumKurus(d.installments.map((i) => i.amount))
 })
@@ -150,11 +205,11 @@ async function submit() {
         type: form.type,
         creditor: form.creditor || null,
         principal: form.principal,
-        installmentCount: form.count!,
+        installmentCount: scheduleInput.value.count!,
         installmentAmount: plan.value[0]!.amount,
         firstDueDate: form.firstDueDate,
-        paymentDay: form.paymentDay!,
-        shiftWeekend: form.shiftWeekend,
+        paymentDay: scheduleInput.value.paymentDay!,
+        shiftWeekend: scheduleInput.value.shiftWeekend,
         notes: form.notes || null,
       },
       installments,
@@ -204,9 +259,33 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
                 : 'border-slate-300 dark:border-ink-700'
             "
             :aria-pressed="form.type === value"
-            @click="form.type = value"
+            @click="selectType(value)"
           >
             {{ label }}
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <span class="field-label">Ödeme</span>
+        <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-ink-800">
+          <button
+            v-for="k in [
+              { v: 'single', l: 'Tek ödeme' },
+              { v: 'installments', l: 'Taksitli' },
+            ] as const"
+            :key="k.v"
+            type="button"
+            class="rounded-lg py-2 text-sm font-medium"
+            :class="
+              form.plan === k.v
+                ? 'bg-white shadow-sm dark:bg-ink-700'
+                : 'text-slate-500 dark:text-slate-400'
+            "
+            :aria-pressed="form.plan === k.v"
+            @click="form.plan = k.v"
+          >
+            {{ k.l }}
           </button>
         </div>
       </div>
@@ -224,7 +303,18 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
       </label>
     </section>
 
-    <section class="card space-y-4">
+    <section v-if="single" class="card space-y-4">
+      <label class="block">
+        <span class="field-label">Tutar</span>
+        <MoneyInput id="amount" v-model="form.amount" />
+      </label>
+      <label class="block">
+        <span class="field-label">Ödeme tarihi</span>
+        <input v-model="form.firstDueDate" type="date" class="field" />
+      </label>
+    </section>
+
+    <section v-else class="card space-y-4">
       <div>
         <div class="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-ink-800">
           <button
@@ -340,7 +430,9 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
             <dd class="font-semibold"><MoneyText :kurus="planTotal" /></dd>
           </div>
           <div>
-            <dt class="text-slate-500 dark:text-slate-400">Son taksit</dt>
+            <dt class="text-slate-500 dark:text-slate-400">
+              {{ single ? 'Ödeme tarihi' : 'Son taksit' }}
+            </dt>
             <dd class="font-semibold">{{ formatTRDate(preview.plan.at(-1)!.dueDate) }}</dd>
           </div>
           <div v-if="interest !== null">
@@ -348,7 +440,7 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
             <dd class="font-semibold"><MoneyText :kurus="interest" /></dd>
           </div>
         </dl>
-        <ol class="divide-y divide-slate-100 text-sm dark:divide-ink-800">
+        <ol v-if="!single" class="divide-y divide-slate-100 text-sm dark:divide-ink-800">
           <li
             v-for="inst in preview.plan.length > 6
               ? [...preview.plan.slice(0, 3), ...preview.plan.slice(-2)]

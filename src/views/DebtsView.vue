@@ -35,7 +35,11 @@ const month = computed<YearMonth>({
 </script>
 
 <template>
-  <HeaderAction :icon="Plus" label="Borç ekle" @click="router.push({ name: 'debt-new' })" />
+  <HeaderAction
+    :icon="Plus"
+    label="Borç ekle"
+    @click="router.push({ name: 'debt-new', query: month === currentMonth ? {} : { ay: month } })"
+  />
 
   <div class="space-y-4">
     <SegmentedControl v-model="mode" :options="modes" label="Görünüm" />
