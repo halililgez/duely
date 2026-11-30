@@ -1,101 +1,94 @@
 # Duely — Tasarım
 
-Tek kullanıcılı kişisel borç & bütçe takip PWA'sı. Arayüz Türkçe, para birimi TL, saat dilimi Europe/Istanbul.
+Tek kullanıcılı kişisel borç & bütçe takip PWA'sı. Arayüz Türkçe, para birimi TL, saat dilimi Europe/Istanbul,
+sayı formatı tr-TR. Bildirim/hatırlatma yok.
 
 ## Mimari
 
-| Parça | Teknoloji | Canlı ortam |
+| Parça | Teknoloji | Nerede |
 |---|---|---|
-| Frontend | Vue 3 + Vite + TS, Pinia, Vue Router, Tailwind v4, vite-plugin-pwa | Vercel (Hobby) |
-| API | ASP.NET Core (.NET 10) Minimal API, EF Core + Npgsql | Google Cloud Run (max 1 instance) |
-| Veritabanı | PostgreSQL | Neon (free); lokal için `dev` branch'i |
-| Hatırlatma tetikleyici | `POST /api/internal/reminders/run` | Google Cloud Scheduler, saatlik |
+| Uygulama | Vue 3 + Vite + TS, Pinia, Vue Router, Tailwind v4, vite-plugin-pwa | Vercel (Hobby) |
+| Veri + giriş | Supabase: PostgreSQL, Auth (email/şifre), Row Level Security | Supabase free |
+| Bakım | GitHub Actions: keep-alive (projeyi uyanık tutar) + haftalık şifreli `pg_dump` | GitHub |
 
-- Vercel `/api/*` isteklerini Cloud Run'a rewrite eder → tek origin, cookie `SameSite=Strict`, CORS yok.
-- Cloud Run istek dışında CPU vermediği için BackgroundService yok; hatırlatma endpoint'i idempotenttir (`NotificationLog` unique index).
-- Hatırlatma saati tam saat seçilir (saatlik tetik, Neon compute kotası için).
+Sunucu kodu yok. Uygulama `supabase-js` ile doğrudan veritabanına konuşur; erişimi RLS korur.
+Hesaplama mantığı (taksit planı, tekrar kuralları, ekstre tahmini, özetler) `src/domain/` altında saf
+TypeScript fonksiyonlarıdır ve Vitest ile test edilir.
 
 ## Güvenlik
 
-- Kayıt yok. `ADMIN_USERNAME` + `ADMIN_PASSWORD_HASH` env'den gelir, açılışta `Users` tablosuna seed/upsert edilir.
-  Hash üretmek: `dotnet run --project backend/src/Duely.Api -- hash-password`.
-- Cookie auth: `HttpOnly`, `Secure`, `SameSite=Strict`, 30 gün sliding. API 401 döner (redirect yok).
-- Login: IP başına dakikada 5 deneme. IP `X-Forwarded-For`'dan okunur (Vercel/Cloud Run proxy).
-- Değişiklik yapan tüm isteklerde `X-Requested-With: duely` header'ı zorunlu (CSRF için ek katman).
-- Internal endpoint `X-Internal-Secret` header'ı ile korunur.
+- Supabase Auth'ta kayıt (sign-up) kapalı; tek kullanıcı panelden elle oluşturulur.
+- Her tabloda `user_id uuid not null default auth.uid()` + RLS: `user_id = auth.uid()` (select/insert/update/delete).
+  Anon/publishable key uygulamada görünür; RLS sayesinde girişsiz kimse veri okuyamaz.
+- Oturum supabase-js tarafından tutulur (localStorage). Service role key hiçbir zaman frontend'e/repoya girmez.
+- Secret'lar `.env` (lokal) ve Vercel/GitHub secrets'ta; repoda yalnızca `.env.example`.
 
-## Domain modeli
+## Para ve tarih kuralları
+
+- Veritabanında para `numeric(14,2)`. Uygulamada tutarlar **kuruş cinsinden tam sayı** ile hesaplanır
+  (`src/domain/money.ts`), float aritmetiği yapılmaz. Bölmede kalan kuruş son taksite eklenir.
+- Vade tarihleri `date` (`'YYYY-MM-DD'` string olarak taşınır, `Date` nesnesine çevrilmez → saat dilimi kayması yok).
+  "Bugün" Europe/Istanbul'a göre hesaplanır.
+- Ayın olmayan günü (31 vb.) → ayın son günü. Hafta sonu kaydırma kayıt bazında opsiyonel (pazartesiye; resmi tatil yok).
+
+## Domain modeli (tablolar)
+
+Tüm tablolarda ayrıca `id uuid pk`, `user_id`, `created_at` vardır.
 
 ```
-User (Id, Username, PasswordHash)
-AppSettings (tek satır) ReminderDaysBefore, ReminderHour, NotifyOverdue
+categories            name, color, icon, kind: income|expense|both
 
-Category (Id, Name, Color, Icon, Kind: Income|Expense|Both)
+debts                 name, type: bank_loan|installment_purchase|personal|other, creditor?, principal?,
+                      installment_count, installment_amount, first_due_date, payment_day,
+                      shift_weekend, category_id?, notes?, is_archived
+  debt_installments   debt_id, seq, due_date, amount, paid_at?, paid_amount?
 
-Debt (Id, Name, Type: BankLoan|InstallmentPurchase|PersonalDebt|Other, Creditor?, Principal?,
-      InstallmentCount, InstallmentAmount, FirstDueDate, PaymentDay, ShiftWeekendToMonday,
-      CategoryId?, Notes?, IsArchived, CreatedAt)
-  └─< DebtInstallment (Id, DebtId, Seq, DueDate, Amount, PaidAt?, PaidAmount?)
+credit_cards          name, bank?, card_limit, statement_day, due_day, shift_weekend, color, is_archived
+  card_statements     card_id, period ('YYYY-MM'), statement_date, due_date, total_amount, minimum_payment
+    statement_payments statement_id, amount, paid_at
+  card_purchases      card_id, description, total_amount, installment_count, installment_amount,
+                      first_period ('YYYY-MM'), category_id?
 
-CreditCard (Id, Name, Bank?, Limit, StatementDay, DueDay, ShiftWeekendToMonday, Color, IsArchived)
-  ├─< CardStatement (Id, CardId, Period YYYY-MM, StatementDate, DueDate, TotalAmount, MinimumPayment)
-  │     └─< StatementPayment (Id, StatementId, Amount, PaidAt)
-  └─< CardInstallmentPurchase (Id, CardId, Description, TotalAmount, InstallmentCount,
-                               InstallmentAmount, FirstStatementPeriod, CategoryId?)
-
-CashFlowItem (Id, Kind: Income|Expense, Name, Amount, CategoryId?, PaymentCardId?,
-              Frequency: Once|Weekly|Monthly|Yearly, Interval, DayOfMonth?, DayOfWeek?, MonthOfYear?,
-              StartDate, EndDate?, IsActive)
-  └─< CashFlowOccurrence (Id, ItemId, OriginalDate, Amount?, DueDate?, CompletedAt?, IsSkipped)
-      (tekrarlar sanal üretilir; yalnızca işaretlenen/düzenlenen tekrar kaydedilir)
-
-PushSubscription (Id, Endpoint UNIQUE, P256dh, Auth, UserAgent, CreatedAt)
-NotificationLog (Id, SourceType, SourceId, DueDate, Kind: Before|DueDay|Overdue, SentOn)
+cashflow_items        kind: income|expense, name, amount, category_id?, payment_card_id?,
+                      frequency: once|weekly|monthly|yearly, interval, day_of_month?, day_of_week?,
+                      month_of_year?, start_date, end_date?, is_active
+  cashflow_occurrences item_id, original_date, amount?, due_date?, completed_at?, is_skipped
+                      (tekrarlar sanal üretilir; yalnızca işaretlenen/düzenlenen tekrar kaydedilir)
 ```
 
-`PaymentCalendarService` üç kaynağı (taksit, ekstre/tahmini ekstre, gelir-gider tekrarı) tek `CalendarEntry`
-listesinde birleştirir; dashboard, yaklaşanlar, "şu tarihe kadar ne lazım" ve hatırlatmalar bunu kullanır.
+`src/domain/calendar.ts` üç kaynağı (taksit, ekstre/tahmini ekstre, gelir-gider tekrarı) tek `CalendarEntry`
+listesinde birleştirir; dashboard, yaklaşanlar ve "şu tarihe kadar ne lazım" bunu kullanır.
 
-### Kurallar
-- Para her yerde `decimal` / `numeric(18,2)`. Bölmede kuruş farkı son taksite eklenir.
-- Ayın olmayan günü (31 vb.) → ayın son günü. Hafta sonu kaydırma kayıt bazında opsiyonel (resmi tatil yok).
+### İş kuralları
 - Borçta esas kaynak taksit tutarıdır; toplam = taksitler toplamı; ana para opsiyonel bilgi.
+  Faizsiz borçta toplam girilirse taksit tutarı hesaplanır.
 - Borç oluştururken "ödenmiş taksit sayısı" ilk N taksiti ödendi işaretler.
-- Karttan ödenen gider (`PaymentCardId`) aylık özette ayrı ödeme sayılmaz, kartın tahmini ekstresine eklenir.
-- Ekstresi girilmemiş dönem için tahmini tutar "tahmini" etiketiyle kullanılır.
-- Kart ekstresi kısmi ödeme destekler; borç taksiti tek ödemedir (tutar düzenlenebilir).
-- Hatırlatma: global ayar (varsayılan 3 gün önce + ödeme günü, 09:00), gecikmişler için günde bir.
+- Taksit "ödendi" işareti geri alınabilir; tek ödemedir, ödenen tutar düzenlenebilir.
+- Kart ekstresi birden çok kısmi ödeme alabilir.
+- Karttan ödenen gider (`payment_card_id`) aylık özette ayrı ödeme sayılmaz, kartın tahmini ekstresine eklenir.
+- Ekstresi girilmemiş dönem için tahmini tutar (taksitler + karta bağlı giderler) "tahmini" etiketiyle kullanılır.
 
-## API
-
-Tümü `/api` altında, `/health` ve login hariç korumalı.
+## Klasör yapısı
 
 ```
-Auth        POST /auth/login · POST /auth/logout · GET /auth/me
-Kategori    GET|POST /categories · PUT|DELETE /categories/{id}
-Borç        GET /debts · GET /debts/{id} · POST /debts/preview · POST /debts
-            PUT|DELETE /debts/{id} · POST /debts/{id}/archive
-            PUT /installments/{id} · POST|DELETE /installments/{id}/payment
-Kart        GET|POST /cards · GET|PUT|DELETE /cards/{id} · GET /cards/{id}/projection?months=6
-            GET|POST /cards/{id}/statements · PUT|DELETE /statements/{id}
-            POST /statements/{id}/payments · DELETE /statement-payments/{id}
-            GET|POST /cards/{id}/purchases · PUT|DELETE /card-purchases/{id}
-Gelir/Gider GET|POST /cashflow · PUT|DELETE /cashflow/{id}
-            GET /cashflow/occurrences?from=&to=&kind=
-            POST|DELETE /cashflow/{id}/occurrences/{date}/complete · PUT /cashflow/{id}/occurrences/{date}
-Dashboard   GET /dashboard/summary?month= · /upcoming?days= · /needed-until?date= · /debt-free · /charts?months=
-Arama       GET /search?q=
-Ayarlar     GET|PUT /settings
-Push        GET /push/vapid-key · POST|DELETE /push/subscriptions · POST /push/test
-Internal    POST /internal/reminders/run
+duely/
+├─ src/
+│  ├─ domain/        saf hesaplama: money, dates, schedule, recurrence, card, calendar (+ *.test.ts)
+│  ├─ data/          supabase client + tablo bazında erişim fonksiyonları
+│  ├─ stores/        Pinia (auth, ui, debts, cards, cashflow, categories)
+│  ├─ views/         sayfalar
+│  ├─ components/    ortak bileşenler (Money, TabBar, ProgressBar, ...)
+│  └─ router/
+├─ supabase/migrations/   SQL şema + RLS
+├─ .github/workflows/     ci, keep-alive, backup
+└─ docs/
 ```
 
 ## Fazlar
 
-0. İskelet + auth + app shell (tab bar, karanlık mod, rakam gizleme)
+0. İskelet: Vue/Tailwind/PWA, Supabase client, login + auth guard, tab bar, karanlık mod, rakam gizleme, para/tarih yardımcıları + testler
 1. Borçlar (plan üretici + testler)
 2. Gelir/Gider + kategoriler (tekrar motoru + testler)
 3. Kredi kartları (ekstre, kısmi ödeme, taksit projeksiyonu + testler)
-4. Dashboard, arama, hızlı ekleme, grafikler
-5. PWA + Web Push + hatırlatma endpoint'i
-6. Canlı ortam: Cloud Run, Vercel, Neon, Scheduler, haftalık şifreli yedek
+4. Dashboard (aylık özet, yaklaşanlar, "şu tarihe kadar", borçsuzluk, grafikler), arama, hızlı ekleme
+5. Canlı ortam: Vercel deploy, GitHub Actions keep-alive + haftalık yedek, CI
