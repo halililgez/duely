@@ -119,3 +119,18 @@ export function formatTRMonth(ym: YearMonth): string {
   const [y, m] = ym.split('-').map(Number)
   return trMonthFormatter.format(new Date(Date.UTC(y!, m! - 1, 1)))
 }
+
+/** '2026-12' + 1 → '2027-01' */
+export function shiftYearMonth(ym: YearMonth, months: number): YearMonth {
+  return toYearMonth(addMonths(`${ym}-01`, months))
+}
+
+/** Ayın ilk ve son günü (dahil). */
+export function monthRange(ym: YearMonth): { from: IsoDate; to: IsoDate } {
+  const { year, month } = parseIso(`${ym}-01`)
+  return { from: `${ym}-01`, to: toIso(year, month, daysInMonth(year, month)) }
+}
+
+export function isYearMonth(value: unknown): value is YearMonth {
+  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+}

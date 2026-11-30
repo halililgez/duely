@@ -6,8 +6,11 @@ import {
   diffDays,
   formatTRDate,
   formatTRMonth,
+  isYearMonth,
+  monthRange,
   parseIso,
   shiftWeekendToMonday,
+  shiftYearMonth,
   todayInIstanbul,
 } from '../dates'
 
@@ -72,5 +75,20 @@ describe('Türkçe biçimlendirme', () => {
   it('tarih ve ay adı', () => {
     expect(formatTRDate('2026-12-05')).toBe('5 Ara 2026')
     expect(formatTRMonth('2026-12')).toBe('Aralık 2026')
+  })
+})
+
+describe('ay yardımcıları', () => {
+  it('shiftYearMonth yıl sınırını geçer', () => {
+    expect(shiftYearMonth('2026-12', 1)).toBe('2027-01')
+    expect(shiftYearMonth('2026-01', -1)).toBe('2025-12')
+  })
+  it('monthRange ayın son gününü bilir', () => {
+    expect(monthRange('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
+  })
+  it('isYearMonth', () => {
+    expect(isYearMonth('2026-12')).toBe(true)
+    expect(isYearMonth('2026-13')).toBe(false)
+    expect(isYearMonth(undefined)).toBe(false)
   })
 })
