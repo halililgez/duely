@@ -14,8 +14,8 @@ import {
   toYearMonth,
   type YearMonth,
 } from '@/domain/dates'
-import { formatTRY } from '@/domain/money'
 import { errorMessage } from '@/data/errors'
+import { confirmUnpay } from './confirmUnpay'
 
 const month = defineModel<YearMonth>('month', { required: true })
 
@@ -43,19 +43,9 @@ const title = computed(() =>
 )
 
 async function toggle(row: MonthInstallmentRow) {
-  const { id, paidAt, paidAmount, amount } = row.installment
+  const id = row.installment.id
   if (!id || busy.value.has(id)) return
-  // Detayda elle girilmiş farklı tutar, işaret kaldırılınca kaybolur: önce sor.
-  if (
-    paidAt &&
-    paidAmount !== null &&
-    paidAmount !== amount &&
-    !window.confirm(
-      `${row.debtName} için girilen ödeme tutarı (${formatTRY(paidAmount)}) silinecek. İşaret kaldırılsın mı?`,
-    )
-  ) {
-    return
-  }
+  if (!confirmUnpay(row.debtName, row.installment)) return
   busy.value.add(id)
   try {
     if (row.installment.paidAt) await store.markUnpaid(id)

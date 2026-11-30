@@ -129,14 +129,22 @@ export function monthBalance(
   }
 }
 
-/** Bugünden başlayarak `days` gün içinde vadesi gelen, ödenmemiş çıkışlar (tarih sırasıyla). */
+/**
+ * Bugünden başlayarak `days` gün içinde vadesi gelen, ödenmemiş çıkışlar (tarih sırasıyla).
+ * `keep` içindeki anahtarlar ödenmiş olsa da listede kalır (ekranda yeni işaretlenen satır geri alınabilsin).
+ */
 export function upcomingPayments(
   entries: readonly CalendarEntry[],
   today: IsoDate,
   days = 7,
+  keep: ReadonlySet<string> = new Set(),
 ): CalendarEntry[] {
   const last = addDays(today, days - 1)
   return entries.filter(
-    (e) => e.direction === 'out' && !e.settledAt && e.dueDate >= today && e.dueDate <= last,
+    (e) =>
+      e.direction === 'out' &&
+      (!e.settledAt || keep.has(e.key)) &&
+      e.dueDate >= today &&
+      e.dueDate <= last,
   )
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { AlertTriangle } from 'lucide-vue-next'
 import MoneyText from '@/components/MoneyText.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
@@ -41,7 +41,11 @@ const calendar = computed(() => {
 })
 
 const balance = computed(() => monthBalance(calendar.value, month.value, today))
-const upcoming = computed(() => upcomingPayments(calendar.value, today, UPCOMING_DAYS))
+// Bu ekranda işaretlenen satırlar listede kalır: yanlış dokunuş yerinde geri alınabilsin.
+const touched = ref(new Set<string>())
+const upcoming = computed(() =>
+  upcomingPayments(calendar.value, today, UPCOMING_DAYS, touched.value),
+)
 const isPast = computed(() => month.value < currentMonth)
 const isCurrent = computed(() => month.value === currentMonth)
 
@@ -98,7 +102,12 @@ const lines = computed(() => [
         Önümüzdeki {{ UPCOMING_DAYS }} günde ödeme yok.
       </p>
       <ul v-else class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
-        <PaymentRow v-for="entry in upcoming" :key="entry.key" :entry="entry" />
+        <PaymentRow
+          v-for="entry in upcoming"
+          :key="entry.key"
+          :entry="entry"
+          @toggled="touched.add($event)"
+        />
       </ul>
     </section>
   </div>

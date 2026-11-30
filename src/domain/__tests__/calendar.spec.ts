@@ -159,4 +159,16 @@ describe('upcomingPayments', () => {
       ['2026-11-21', 'B'],
     ])
   })
+
+  it('bu oturumda işaretlenen ödenmiş satır, keep ile listede kalır', () => {
+    const cal = buildCalendar(
+      [debt('B', [inst(1, '2026-11-16', 1000, { at: '2026-11-15', amount: 1000 })])],
+      [],
+      [],
+      ...RANGE,
+    )
+    expect(upcomingPayments(cal, today)).toEqual([])
+    const keep = new Set(['inst:i-2026-11-16'])
+    expect(upcomingPayments(cal, today, 7, keep).map((e) => e.dueDate)).toEqual(['2026-11-16'])
+  })
 })

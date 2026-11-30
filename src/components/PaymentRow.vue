@@ -9,8 +9,11 @@ import { useUiStore } from '@/stores/ui'
 import type { CalendarEntry } from '@/domain/calendar'
 import { formatTRDate, todayInIstanbul, toYearMonth } from '@/domain/dates'
 import { errorMessage } from '@/data/errors'
+import { confirmUnpay } from './confirmUnpay'
 
 const props = defineProps<{ entry: CalendarEntry }>()
+/** İşaret değiştirilmeden hemen önce, satırın anahtarıyla */
+const emit = defineEmits<{ toggled: [key: string] }>()
 
 const debts = useDebtsStore()
 const cashflow = useCashflowStore()
@@ -29,9 +32,13 @@ const target = computed<RouteLocationRaw>(() =>
 
 async function toggle() {
   if (busy.value) return
+  const { installment, occurrence } = props.entry
+  if (installment && !confirmUnpay(props.entry.title, installment)) return
+  if (!installment?.id && !occurrence) return
+  // İşaret, store'u hemen günceller ve satır listeden düşebilir; önce haber ver ki liste satırı tutsun.
+  emit('toggled', props.entry.key)
   busy.value = true
   try {
-    const { installment, occurrence } = props.entry
     if (installment?.id) {
       if (installment.paidAt) await debts.markUnpaid(installment.id)
       else await debts.markPaid(installment.id)
