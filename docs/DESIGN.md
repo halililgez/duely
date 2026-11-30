@@ -86,4 +86,4 @@ duely/
 2. Gelir/Gider + kategoriler (tekrar motoru + testler)
 3. Kredi kartı ayrı özellik olmaktan çıkar (Gelir-Gider gideri); Borçlar'da **Bu ay / Genel** geçişi
 4. Dashboard: aylık bilanço (Bu ay / Genel), yaklaşanlar, borçsuzluk, maaşa kadar ✅ · grafikler; arama, hızlı ekleme
-5. Canlı ortam: Vercel deploy, GitHub Actions keep-alive + haftalık yedek, CI
+5. Canlı ortam: Vercel deploy, GitHub Actions keep-alive + haftalık yedek, CI ✅
