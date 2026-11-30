@@ -43,20 +43,14 @@ debts                 name, type: bank_loan|installment_purchase|personal|other,
                       shift_weekend, category_id?, notes?, is_archived
   debt_installments   debt_id, seq, due_date, amount, paid_at?, paid_amount?
 
-credit_cards          name, bank?, card_limit, statement_day, due_day, shift_weekend, color, is_archived
-  card_statements     card_id, period ('YYYY-MM'), statement_date, due_date, total_amount, minimum_payment
-    statement_payments statement_id, amount, paid_at
-  card_purchases      card_id, description, total_amount, installment_count, installment_amount,
-                      first_period ('YYYY-MM'), category_id?
-
-cashflow_items        kind: income|expense, name, amount, category_id?, payment_card_id?,
+cashflow_items        kind: income|expense, name, amount, category_id?,
                       frequency: once|weekly|monthly|yearly, interval, day_of_month?, day_of_week?,
                       month_of_year?, start_date, end_date?, is_active
   cashflow_occurrences item_id, original_date, amount?, due_date?, completed_at?, is_skipped
                       (tekrarlar sanal üretilir; yalnızca işaretlenen/düzenlenen tekrar kaydedilir)
 ```
 
-`src/domain/calendar.ts` üç kaynağı (taksit, ekstre/tahmini ekstre, gelir-gider tekrarı) tek `CalendarEntry`
+`src/domain/calendar.ts` iki kaynağı (borç taksiti, gelir-gider tekrarı) tek `CalendarEntry`
 listesinde birleştirir; dashboard, yaklaşanlar ve "şu tarihe kadar ne lazım" bunu kullanır.
 
 ### İş kuralları
@@ -64,18 +58,19 @@ listesinde birleştirir; dashboard, yaklaşanlar ve "şu tarihe kadar ne lazım"
   Faizsiz borçta toplam girilirse taksit tutarı hesaplanır.
 - Borç oluştururken "ödenmiş taksit sayısı" ilk N taksiti ödendi işaretler.
 - Taksit "ödendi" işareti geri alınabilir; tek ödemedir, ödenen tutar düzenlenebilir.
-- Kart ekstresi birden çok kısmi ödeme alabilir.
-- Karttan ödenen gider (`payment_card_id`) aylık özette ayrı ödeme sayılmaz, kartın tahmini ekstresine eklenir.
-- Ekstresi girilmemiş dönem için tahmini tutar (taksitler + karta bağlı giderler) "tahmini" etiketiyle kullanılır.
+- Kredi kartı ayrı bir varlık değildir: kart ödemesi Gelir-Gider'de gider olarak girilir ("Kredi kartı"
+  kategorisi). Tek ay → tek sefer; birden çok ay → aylık + bitiş tarihi, farklı tutarlı ay tek tekrar düzenlemesiyle.
+- Uygulamanın odağı o ayın bilançosudur. Ekranlar iki modlu düşünülür: **Bu ay** (varsayılan) ve **Genel**
+  (toplam kalan borç, borçsuzluk tarihi, gidişat).
 
 ## Klasör yapısı
 
 ```
 duely/
 ├─ src/
-│  ├─ domain/        saf hesaplama: money, dates, schedule, recurrence, card, calendar (+ *.test.ts)
+│  ├─ domain/        saf hesaplama: money, dates, debt, recurrence, cashflow, calendar (+ *.test.ts)
 │  ├─ data/          supabase client + tablo bazında erişim fonksiyonları
-│  ├─ stores/        Pinia (auth, ui, debts, cards, cashflow, categories)
+│  ├─ stores/        Pinia (auth, ui, debts, cashflow, categories)
 │  ├─ views/         sayfalar
 │  ├─ components/    ortak bileşenler (Money, TabBar, ProgressBar, ...)
 │  └─ router/
@@ -89,6 +84,6 @@ duely/
 0. İskelet: Vue/Tailwind/PWA, Supabase client, login + auth guard, tab bar, karanlık mod, rakam gizleme, para/tarih yardımcıları + testler
 1. Borçlar (plan üretici + testler)
 2. Gelir/Gider + kategoriler (tekrar motoru + testler)
-3. Kredi kartları (ekstre, kısmi ödeme, taksit projeksiyonu + testler)
-4. Dashboard (aylık özet, yaklaşanlar, "şu tarihe kadar", borçsuzluk, grafikler), arama, hızlı ekleme
+3. Kredi kartı ayrı özellik olmaktan çıkar (Gelir-Gider gideri); Borçlar'da **Bu ay / Genel** geçişi
+4. Dashboard: aylık bilanço (Bu ay / Genel), yaklaşanlar, "şu tarihe kadar", borçsuzluk, grafikler; arama, hızlı ekleme
 5. Canlı ortam: Vercel deploy, GitHub Actions keep-alive + haftalık yedek, CI
