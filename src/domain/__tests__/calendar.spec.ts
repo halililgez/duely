@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildCalendar, monthBalance, upcomingPayments } from '../calendar'
-import type { CashflowItem, OccurrenceRecord } from '../cashflow'
+import {
+  buildCalendar,
+  dueBefore,
+  monthBalance,
+  nextPayday,
+  salaryCategoryIds,
+  upcomingPayments,
+} from '../calendar'
+import type { CashflowItem, Category, OccurrenceRecord } from '../cashflow'
 import type { Debt, Installment } from '../debt'
 
 const today = '2026-11-15'
@@ -170,5 +177,94 @@ describe('upcomingPayments', () => {
     expect(upcomingPayments(cal, today)).toEqual([])
     const keep = new Set(['inst:i-2026-11-16'])
     expect(upcomingPayments(cal, today, 7, keep).map((e) => e.dueDate)).toEqual(['2026-11-16'])
+  })
+})
+
+describe('nextPayday', () => {
+  const pay: CashflowItem = {
+    ...item('Maaş', 'income', 4000000, '2026-11-20'),
+    categoryId: 'c-maas',
+  }
+  const ids = new Set(['c-maas'])
+
+  it('bugünden sonraki ilk alınmamış maaş', () => {
+    const cal = buildCalendar([], [pay], [], ...RANGE)
+    expect(nextPayday(cal, today, ids)).toBe('2026-11-20')
+  })
+
+  it('bugünkü maaş sayılmaz; sonraki ay', () => {
+    const cal = buildCalendar([], [pay], [], ...RANGE)
+    expect(nextPayday(cal, '2026-11-20', ids)).toBe('2026-12-20')
+  })
+
+  it('alınmış maaş atlanır', () => {
+    const cal = buildCalendar(
+      [],
+      [pay],
+      [record({ itemId: 'Maaş', originalDate: '2026-11-20', completedAt: '2026-11-14' })],
+      ...RANGE,
+    )
+    expect(nextPayday(cal, today, ids)).toBe('2026-12-20')
+  })
+
+  it('kaydırılmış tarih kullanılır', () => {
+    const cal = buildCalendar(
+      [],
+      [pay],
+      [record({ itemId: 'Maaş', originalDate: '2026-11-20', dueDate: '2026-11-19' })],
+      ...RANGE,
+    )
+    expect(nextPayday(cal, today, ids)).toBe('2026-11-19')
+  })
+
+  it('Maaş kategorisinde kalem yoksa null', () => {
+    const cal = buildCalendar([], [salary], [], ...RANGE)
+    expect(nextPayday(cal, today, ids)).toBeNull()
+  })
+})
+
+describe('dueBefore', () => {
+  it('maaş gününden önceki ödenmemiş çıkışlar; gecikmiş dahil, maaş günü hariç', () => {
+    const cal = buildCalendar(
+      [debt('Kredi', [inst(1, '2026-11-10', 410000), inst(2, '2026-11-20', 410000)])],
+      [item('Kira', 'expense', 1500000, '2026-11-18', 'once'), salary],
+      [],
+      ...RANGE,
+    )
+    expect(dueBefore(cal, '2026-11-20').map((e) => [e.title, e.dueDate])).toEqual([
+      ['Kredi', '2026-11-10'],
+      ['Kira', '2026-11-18'],
+    ])
+  })
+
+  it('ödenmiş hariç, keep içindeyse kalır', () => {
+    const cal = buildCalendar(
+      [debt('Kredi', [inst(1, '2026-11-16', 1000, { at: '2026-11-15', amount: 1000 })])],
+      [],
+      [],
+      ...RANGE,
+    )
+    expect(dueBefore(cal, '2026-11-20')).toEqual([])
+    const keep = new Set(['inst:i-2026-11-16'])
+    expect(dueBefore(cal, '2026-11-20', keep).map((e) => e.dueDate)).toEqual(['2026-11-16'])
+  })
+})
+
+describe('salaryCategoryIds', () => {
+  it('ad eşleşmesi büyük/küçük harf ve boşluk duyarsız, gider kategorisi hariç', () => {
+    const cat = (id: string, name: string, kind: Category['kind']): Category => ({
+      id,
+      name,
+      kind,
+      color: '#000',
+      sortOrder: 0,
+    })
+    const ids = salaryCategoryIds([
+      cat('a', ' MAAŞ ', 'income'),
+      cat('b', 'Maaş', 'expense'),
+      cat('c', 'Ek gelir', 'income'),
+      cat('d', 'maaş', 'both'),
+    ])
+    expect([...ids].sort()).toEqual(['a', 'd'])
   })
 })

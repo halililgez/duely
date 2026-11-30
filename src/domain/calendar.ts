@@ -1,6 +1,7 @@
 import {
   buildOccurrences,
   type CashflowItem,
+  type Category,
   type KindTotals,
   type Occurrence,
   type OccurrenceRecord,
@@ -146,5 +147,50 @@ export function upcomingPayments(
       (!e.settledAt || keep.has(e.key)) &&
       e.dueDate >= today &&
       e.dueDate <= last,
+  )
+}
+
+const SALARY_CATEGORY = 'maaş'
+
+/** Adı "Maaş" olan (büyük/küçük harf ve kenar boşluğu duyarsız) gelir kategorileri. */
+export function salaryCategoryIds(categories: readonly Category[]): Set<string> {
+  return new Set(
+    categories
+      .filter(
+        (c) => c.kind !== 'expense' && c.name.trim().toLocaleLowerCase('tr') === SALARY_CATEGORY,
+      )
+      .map((c) => c.id),
+  )
+}
+
+/** Bugünden sonraki (bugün hariç) ilk alınmamış maaş tekrarının tarihi; yoksa null. */
+export function nextPayday(
+  entries: readonly CalendarEntry[],
+  today: IsoDate,
+  salaryCategoryIds: ReadonlySet<string>,
+): IsoDate | null {
+  const categoryId = (e: CalendarEntry) => e.occurrence?.item.categoryId
+  const hit = entries.find(
+    (e) =>
+      e.source === 'cashflow' &&
+      e.direction === 'in' &&
+      !e.settledAt &&
+      e.dueDate > today &&
+      salaryCategoryIds.has(categoryId(e) ?? ''),
+  )
+  return hit?.dueDate ?? null
+}
+
+/**
+ * `end` gününden önce (hariç) vadesi gelen ödenmemiş çıkışlar; geçmiş vadeliler dahil.
+ * `keep` içindeki anahtarlar ödenmiş olsa da listede kalır.
+ */
+export function dueBefore(
+  entries: readonly CalendarEntry[],
+  end: IsoDate,
+  keep: ReadonlySet<string> = new Set(),
+): CalendarEntry[] {
+  return entries.filter(
+    (e) => e.direction === 'out' && (!e.settledAt || keep.has(e.key)) && e.dueDate < end,
   )
 }
