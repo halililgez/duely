@@ -32,6 +32,32 @@
   }
 }
 
+@layer components {
+  .card {
+    @apply rounded-2xl bg-white p-4 shadow-sm dark:bg-ink-900;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 aria-[invalid=true]:border-red-500 dark:border-ink-700 dark:bg-ink-900;
+  }
+
+  .field-label {
+    @apply mb-1 block text-sm font-medium;
+  }
+
+  .section-title {
+    @apply px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400;
+  }
+
+  .btn-primary {
+    @apply w-full rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:scale-[0.99] disabled:opacity-60;
+  }
+
+  .btn-secondary {
+    @apply w-full rounded-xl bg-slate-200 py-3 text-base font-semibold text-slate-800 active:scale-[0.99] disabled:opacity-60 dark:bg-ink-800 dark:text-slate-100;
+  }
+}
+
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }

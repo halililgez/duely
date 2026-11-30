@@ -11,9 +11,18 @@ function readTheme(): ThemePreference {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
+export interface Toast {
+  id: number
+  message: string
+  kind: 'error' | 'info'
+}
+
 export const useUiStore = defineStore('ui', () => {
   const theme = ref<ThemePreference>(readTheme())
   const hideAmounts = ref(localStorage.getItem(HIDE_KEY) === '1')
+  /** Sayfanın dinamik başlığı (ör. borç adı); yoksa route meta başlığı kullanılır. */
+  const pageTitle = ref<string | null>(null)
+  const toasts = ref<Toast[]>([])
 
   const media = window.matchMedia('(prefers-color-scheme: dark)')
 
@@ -40,5 +49,24 @@ export const useUiStore = defineStore('ui', () => {
     hideAmounts.value = !hideAmounts.value
   }
 
-  return { theme, hideAmounts, toggleHideAmounts }
+  let nextToastId = 1
+  function toast(message: string, kind: Toast['kind'] = 'error') {
+    const id = nextToastId++
+    toasts.value.push({ id, message, kind })
+    setTimeout(() => dismissToast(id), kind === 'error' ? 6000 : 3000)
+  }
+
+  function dismissToast(id: number) {
+    toasts.value = toasts.value.filter((t) => t.id !== id)
+  }
+
+  return {
+    theme,
+    hideAmounts,
+    toggleHideAmounts,
+    pageTitle,
+    toasts,
+    toast,
+    dismissToast,
+  }
 })
