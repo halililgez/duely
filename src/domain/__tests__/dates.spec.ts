@@ -3,6 +3,7 @@ import {
   addDays,
   addMonths,
   dayOfWeek,
+  defaultDueDate,
   diffDays,
   formatTRDate,
   formatTRMonth,
@@ -98,5 +99,19 @@ describe('formatTRMonthShort', () => {
   it('kısa ay adı', () => {
     expect(formatTRMonthShort('2026-11')).toBe('Kas')
     expect(formatTRMonthShort('2027-01')).toBe('Oca')
+  })
+})
+
+describe('defaultDueDate', () => {
+  it('ay yoksa ya da bu aysa bugün', () => {
+    expect(defaultDueDate('2026-12-01', null)).toBe('2026-12-01')
+    expect(defaultDueDate('2026-12-01', '2026-12')).toBe('2026-12-01')
+  })
+  it('başka ayda bugünün günü', () => {
+    expect(defaultDueDate('2026-12-01', '2027-01')).toBe('2027-01-01')
+    expect(defaultDueDate('2026-12-15', '2026-10')).toBe('2026-10-15')
+  })
+  it('ayda o gün yoksa ayın son günü', () => {
+    expect(defaultDueDate('2027-01-31', '2027-02')).toBe('2027-02-28')
   })
 })

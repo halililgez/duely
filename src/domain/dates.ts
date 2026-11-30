@@ -142,3 +142,10 @@ export function formatTRMonthShort(ym: YearMonth): string {
   const [y, m] = ym.split('-').map(Number)
   return trShortMonthFormatter.format(new Date(Date.UTC(y!, m! - 1, 1))).replace('.', '')
 }
+
+/** Formda önerilen tarih: açık ay bu aysa bugün, değilse o ayda bugünün günü (ayda yoksa son gün). */
+export function defaultDueDate(today: IsoDate, month: YearMonth | null): IsoDate {
+  if (month === null || month === toYearMonth(today)) return today
+  const { year, month: m } = parseIso(`${month}-01`)
+  return toIso(year, m, Math.min(parseIso(today).day, daysInMonth(year, m)))
+}

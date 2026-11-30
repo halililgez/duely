@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   carryOverPayments,
+  DEBT_TYPE_LABELS,
   generateSchedule,
   installmentStatus,
   monthDebtView,
@@ -288,5 +289,12 @@ describe('monthDebtView', () => {
       today,
     )
     expect(v.rows.map((r) => r.debtName)).toEqual(['Çanta', 'Zeytin', 'Araba'])
+  })
+})
+
+describe('DEBT_TYPE_LABELS', () => {
+  it('kredi kartı türü banka kredisinden sonra gelir', () => {
+    expect(DEBT_TYPE_LABELS.credit_card).toBe('Kredi kartı')
+    expect(Object.keys(DEBT_TYPE_LABELS).slice(0, 2)).toEqual(['bank_loan', 'credit_card'])
   })
 })

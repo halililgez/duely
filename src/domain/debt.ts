@@ -1,10 +1,11 @@
 import { addMonths, shiftWeekendToMonday, toYearMonth, type IsoDate, type YearMonth } from './dates'
 import { splitEvenly, sumKurus, type Kurus } from './money'
 
-export type DebtType = 'bank_loan' | 'installment_purchase' | 'personal' | 'other'
+export type DebtType = 'bank_loan' | 'credit_card' | 'installment_purchase' | 'personal' | 'other'
 
 export const DEBT_TYPE_LABELS: Record<DebtType, string> = {
   bank_loan: 'Banka kredisi',
+  credit_card: 'Kredi kartı',
   installment_purchase: 'Taksitli alışveriş',
   personal: 'Kişisel borç',
   other: 'Diğer',
