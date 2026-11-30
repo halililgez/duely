@@ -29,6 +29,7 @@ export const SUGGESTED_CATEGORIES: Omit<CategoryDraft, 'sortOrder'>[] = [
   { name: 'Ulaşım', color: '#3b82f6', kind: 'expense' },
   { name: 'Sağlık', color: '#ef4444', kind: 'expense' },
   { name: 'Eğitim', color: '#ec4899', kind: 'expense' },
+  { name: 'Kredi kartı', color: '#f97316', kind: 'expense' },
   { name: 'Diğer', color: '#64748b', kind: 'both' },
 ]
 
