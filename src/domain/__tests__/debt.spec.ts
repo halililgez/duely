@@ -3,8 +3,10 @@ import {
   carryOverPayments,
   generateSchedule,
   installmentStatus,
+  monthDebtView,
   ScheduleError,
   summarizeDebt,
+  type Debt,
   type Installment,
   type ScheduleInput,
 } from '../debt'
@@ -185,5 +187,106 @@ describe('summarizeDebt', () => {
     const plan = generateSchedule(base)
     plan[2] = { ...plan[2]!, dueDate: '2026-12-01' }
     expect(summarizeDebt(plan, '2026-11-30').next?.seq).toBe(3)
+  })
+})
+
+describe('monthDebtView', () => {
+  const today = '2026-11-15'
+  const inst = (
+    seq: number,
+    dueDate: string,
+    amount: number,
+    paid?: { at: string; amount: number },
+  ): Installment => ({
+    id: `i-${dueDate}-${seq}`,
+    seq,
+    dueDate,
+    amount,
+    paidAt: paid?.at ?? null,
+    paidAmount: paid?.amount ?? null,
+  })
+  const debt = (
+    id: string,
+    name: string,
+    installments: Installment[],
+    isArchived = false,
+  ): Debt => ({
+    id,
+    name,
+    type: 'bank_loan',
+    creditor: null,
+    principal: null,
+    installmentCount: installments.length,
+    installmentAmount: installments[0]?.amount ?? 0,
+    firstDueDate: installments[0]?.dueDate ?? today,
+    paymentDay: 1,
+    shiftWeekend: false,
+    notes: null,
+    isArchived,
+    createdAt: '2026-01-01',
+    installments,
+  })
+
+  it('ayın taksitlerini toplar, ödeneni paidAmount ile sayar', () => {
+    const v = monthDebtView(
+      [
+        debt('a', 'A', [inst(1, '2026-11-10', 100000, { at: '2026-11-09', amount: 90000 })]),
+        debt('b', 'B', [inst(1, '2026-11-30', 50000), inst(2, '2026-12-01', 50000)]),
+      ],
+      '2026-11',
+      today,
+    )
+    expect(v.rows).toHaveLength(2)
+    expect(v.total).toBe(150000)
+    expect(v.paid).toBe(90000)
+    expect(v.remaining).toBe(50000)
+  })
+
+  it('önceki aylardan ödenmemişler gecikmiş bölümünde, toplama girmez', () => {
+    const v = monthDebtView(
+      [debt('a', 'A', [inst(1, '2026-10-10', 100000), inst(2, '2026-11-10', 100000)])],
+      '2026-11',
+      today,
+    )
+    expect(v.overdue.map((r) => r.installment.dueDate)).toEqual(['2026-10-10'])
+    expect(v.overdueTotal).toBe(100000)
+    expect(v.total).toBe(100000)
+  })
+
+  it('bugün vadeli olan gecikmiş değil', () => {
+    const v = monthDebtView([debt('a', 'A', [inst(1, today, 100000)])], '2026-11', today)
+    expect(v.rows[0]?.status).toBe('due_today')
+    expect(v.overdue).toEqual([])
+  })
+
+  it('geçmiş ayda gecikmiş bölümü boş, satır overdue etiketli', () => {
+    const v = monthDebtView([debt('a', 'A', [inst(1, '2026-10-10', 100000)])], '2026-10', today)
+    expect(v.overdue).toEqual([])
+    expect(v.overdueTotal).toBe(0)
+    expect(v.rows[0]?.status).toBe('overdue')
+  })
+
+  it('arşivli borç görünmez', () => {
+    const v = monthDebtView(
+      [debt('a', 'A', [inst(1, '2026-10-10', 100000), inst(2, '2026-11-10', 100000)], true)],
+      '2026-11',
+      today,
+    )
+    expect(v.rows).toEqual([])
+    expect(v.overdue).toEqual([])
+    expect(v.total).toBe(0)
+  })
+
+  it('sıra: tarih sonra ad', () => {
+    const v = monthDebtView(
+      [
+        debt('z', 'Zeytin', [inst(1, '2026-11-05', 1000)]),
+        debt('c', 'Çanta', [inst(1, '2026-11-05', 1000)]),
+        debt('a', 'Araba', [inst(1, '2026-11-20', 1000)]),
+      ],
+      '2026-11',
+      today,
+    )
+    expect(v.rows.map((r) => r.debtName)).toEqual(['Çanta', 'Zeytin', 'Araba'])
   })
 })

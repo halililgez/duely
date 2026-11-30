@@ -1,4 +1,4 @@
-import { addMonths, shiftWeekendToMonday, type IsoDate } from './dates'
+import { addMonths, shiftWeekendToMonday, toYearMonth, type IsoDate, type YearMonth } from './dates'
 import { splitEvenly, sumKurus, type Kurus } from './money'
 
 export type DebtType = 'bank_loan' | 'installment_purchase' | 'personal' | 'other'
@@ -170,5 +170,68 @@ export function summarizeDebt(installments: readonly Installment[], today: IsoDa
     next,
     progress: total > 0 ? (total - remaining) / total : 1,
     isClosed: sorted.length > 0 && unpaid.length === 0,
+  }
+}
+
+export interface MonthInstallmentRow {
+  debtId: string
+  debtName: string
+  installment: Installment
+  status: InstallmentStatus
+}
+
+export interface MonthDebtView {
+  /** Seçili ayda vadesi olan taksitler (tarih, sonra borç adı sırasıyla) */
+  rows: MonthInstallmentRow[]
+  total: Kurus
+  /** Ödenmişlerin gerçekte ödenen tutarı */
+  paid: Kurus
+  /** Ödenmemişlerin tutarı */
+  remaining: Kurus
+  /** Yalnızca içinde bulunulan ay seçiliyken: önceki aylardan kalan ödenmemiş taksitler */
+  overdue: MonthInstallmentRow[]
+  overdueTotal: Kurus
+}
+
+const byDateThenName = (a: MonthInstallmentRow, b: MonthInstallmentRow) =>
+  a.installment.dueDate.localeCompare(b.installment.dueDate) ||
+  a.debtName.localeCompare(b.debtName, 'tr')
+
+/** Borçların bir aydaki taksitleri; arşivlenmiş borçlar dahil edilmez. */
+export function monthDebtView(
+  debts: readonly Debt[],
+  month: YearMonth,
+  today: IsoDate,
+): MonthDebtView {
+  const isCurrentMonth = month === toYearMonth(today)
+  const rows: MonthInstallmentRow[] = []
+  const overdue: MonthInstallmentRow[] = []
+
+  for (const debt of debts) {
+    if (debt.isArchived) continue
+    for (const installment of debt.installments) {
+      const row = {
+        debtId: debt.id,
+        debtName: debt.name,
+        installment,
+        status: installmentStatus(installment, today),
+      }
+      const instMonth = toYearMonth(installment.dueDate)
+      if (instMonth === month) rows.push(row)
+      else if (isCurrentMonth && instMonth < month && !installment.paidAt) overdue.push(row)
+    }
+  }
+  rows.sort(byDateThenName)
+  overdue.sort(byDateThenName)
+
+  const paidRows = rows.filter((r) => r.installment.paidAt)
+  const unpaidRows = rows.filter((r) => !r.installment.paidAt)
+  return {
+    rows,
+    total: sumKurus(rows.map((r) => r.installment.amount)),
+    paid: sumKurus(paidRows.map((r) => r.installment.paidAmount ?? r.installment.amount)),
+    remaining: sumKurus(unpaidRows.map((r) => r.installment.amount)),
+    overdue,
+    overdueTotal: sumKurus(overdue.map((r) => r.installment.amount)),
   }
 }
