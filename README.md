@@ -68,7 +68,9 @@ gh workflow run backup.yml
 
 ### Yedeği geri yükleme
 
-Gerekenler: `gh`, `gpg` ve PostgreSQL 17 istemcisi (`pg_restore`).
+Gerekenler: `gh`, GnuPG 2.2+ (Windows'ta Gpg4win) ve PostgreSQL 17 istemcisi (`pg_restore`).
+Komutlar PowerShell içindir. **`gpg -d … | pg_restore` gibi pipe kullanma:** Windows PowerShell ikili veriyi pipe'ta
+bozar. Yedeği önce dosyaya çöz, işin bitince düz dosyayı sil.
 
 ```powershell
 gh run list --workflow backup.yml
@@ -79,11 +81,49 @@ gh run download <run-id> -n duely-backup-YYYY-MM-DD
 ```
 
 ```powershell
-gpg -d duely-backup-YYYY-MM-DD.dump.gpg | pg_restore --clean --if-exists --no-owner -d "<SUPABASE_DB_URL>"
+gpg -o duely.dump -d duely-backup-YYYY-MM-DD.dump.gpg
 ```
 
-Önce içeriğe bakmak için son komutta `pg_restore --list` kullan.
+```powershell
+pg_restore --list duely.dump
+```
 
-> Yedek yalnızca uygulama tablolarını içerir; giriş hesabın (Supabase Auth) içinde değildir. Yeni bir projeye
-> geri yüklersen kullanıcını yeniden oluştur ve satırların `user_id` değerlerini yeni kullanıcının id'siyle güncelle
-> (SQL Editor: `update <tablo> set user_id = '<yeni-id>';` her tablo için).
+Yedekte `public` şemasının kendisi de var; onu geri yüklemek şemayı silip Supabase'in yetkilerini kaybettirir.
+Şema satırını çıkaran bir liste hazırla (sonraki komutlar bu listeyi kullanır):
+
+```powershell
+pg_restore --list duely.dump | Where-Object { $_ -notmatch 'SCHEMA - public' } | Set-Content -Encoding ascii liste.txt
+```
+
+**Aynı projeye (veriyi eski haline döndürmek):** tablolar silinip yedekteki haliyle yeniden kurulur.
+
+```powershell
+pg_restore --clean --if-exists --no-owner -L liste.txt -d "<SUPABASE_DB_URL>" duely.dump
+```
+
+**Yeni bir projeye:** giriş hesabı (Supabase Auth) yedekte yok. Yeni projede kullanıcını oluştur (bkz. İlk kurulum),
+migration'ları **çalıştırma**, sonra üç adımda yükle:
+
+```powershell
+pg_restore --section=pre-data --section=data --no-owner -L liste.txt -d "<YENİ_DB_URL>" duely.dump
+```
+
+SQL Editor'da satırları yeni kullanıcıya bağla (bu aşamada kısıtlar henüz yok, sıra önemli değil):
+
+```sql
+update public.debts set user_id = '<yeni-kullanici-id>';
+update public.debt_installments set user_id = '<yeni-kullanici-id>';
+update public.categories set user_id = '<yeni-kullanici-id>';
+update public.cashflow_items set user_id = '<yeni-kullanici-id>';
+update public.cashflow_occurrences set user_id = '<yeni-kullanici-id>';
+```
+
+```powershell
+pg_restore --section=post-data --no-owner -L liste.txt -d "<YENİ_DB_URL>" duely.dump
+```
+
+Son adım kısıtları, index'leri ve RLS politikalarını kurar. Bitince temizle:
+
+```powershell
+Remove-Item duely.dump, liste.txt
+```

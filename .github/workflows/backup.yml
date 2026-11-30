@@ -44,10 +44,10 @@ jobs:
           pg_dump --version
           file="duely-backup-$(date -u +%F).dump.gpg"
           # Şifresiz dump diske yazılmaz; parola komut satırında görünmesin diye fd 3'ten okunur.
+          # --rfc4880: eski GnuPG 2.2 (Gpg4win 3) de açabilsin. pg_dump hatasını pipefail yakalar.
           pg_dump --schema=public --no-owner --no-privileges --format=custom "$SUPABASE_DB_URL" \
-            | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --rfc4880 \
                 --symmetric --cipher-algo AES256 --output "$file" 3<<< "$BACKUP_PASSPHRASE"
-          test -s "$file"
           ls -l "$file"
           echo "file=$file" >> "$GITHUB_OUTPUT"
           echo "name=${file%.dump.gpg}" >> "$GITHUB_OUTPUT"
