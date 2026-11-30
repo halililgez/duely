@@ -1,17 +1,72 @@
 <script setup lang="ts">
-import MoneyText from '@/components/MoneyText.vue'
-import PlaceholderSection from '@/components/PlaceholderSection.vue'
-import { formatTRMonth, todayInIstanbul, toYearMonth } from '@/domain/dates'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import DashboardMonth from '@/components/DashboardMonth.vue'
+import DashboardOverview from '@/components/DashboardOverview.vue'
+import { useDebtsStore } from '@/stores/debts'
+import { useCashflowStore } from '@/stores/cashflow'
+import { isYearMonth, todayInIstanbul, toYearMonth, type YearMonth } from '@/domain/dates'
+import { errorMessage } from '@/data/errors'
 
-const month = formatTRMonth(toYearMonth(todayInIstanbul()))
+const route = useRoute()
+const router = useRouter()
+const debts = useDebtsStore()
+const cashflow = useCashflowStore()
+const currentMonth = toYearMonth(todayInIstanbul())
+
+type Mode = 'month' | 'overview'
+const modes = [
+  { value: 'month', label: 'Bu ay' },
+  { value: 'overview', label: 'Genel' },
+] as const
+
+// Görünüm ve ay URL'de tutulur: başka sayfadan geri gelince aynı yer açılsın.
+const mode = computed<Mode>({
+  get: () => (route.query.gorunum === 'genel' ? 'overview' : 'month'),
+  set: (value) =>
+    router.replace({
+      query: { ...route.query, gorunum: value === 'overview' ? 'genel' : undefined },
+    }),
+})
+
+const month = computed<YearMonth>({
+  get: () => (isYearMonth(route.query.ay) ? route.query.ay : currentMonth),
+  set: (value) =>
+    router.replace({ query: { ...route.query, ay: value === currentMonth ? undefined : value } }),
+})
+
+const error = ref<string | null>(null)
+async function load(force = false) {
+  error.value = null
+  try {
+    await Promise.all([debts.load(force), cashflow.load(force)])
+  } catch (e) {
+    error.value = errorMessage(e)
+  }
+}
+onMounted(() => load())
+
+const ready = computed(() => debts.loaded && cashflow.loaded)
 </script>
 
 <template>
   <div class="space-y-4">
-    <section class="rounded-2xl bg-white p-5 shadow-sm dark:bg-ink-900">
-      <p class="text-sm text-slate-500 dark:text-slate-400">{{ month }} · Net durum</p>
-      <p class="mt-1 text-3xl font-bold"><MoneyText :kurus="0" /></p>
-    </section>
-    <PlaceholderSection title="Aylık özet, yaklaşan ödemeler ve grafikler" :phase="4" />
+    <SegmentedControl v-model="mode" :options="modes" label="Görünüm" />
+
+    <div v-if="error" class="card space-y-3 text-sm">
+      <p class="text-red-600 dark:text-red-400">{{ error }}</p>
+      <button type="button" class="btn-secondary" @click="load(true)">Tekrar dene</button>
+    </div>
+
+    <div v-else-if="!ready" class="space-y-3" aria-busy="true">
+      <div class="card h-48 animate-pulse" />
+      <div class="card h-32 animate-pulse" />
+    </div>
+
+    <template v-else>
+      <DashboardMonth v-if="mode === 'month'" v-model:month="month" />
+      <DashboardOverview v-else />
+    </template>
   </div>
 </template>
