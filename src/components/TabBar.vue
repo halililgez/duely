@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowLeftRight, CreditCard, Landmark, LayoutDashboard, Settings } from 'lucide-vue-next'
+import { ArrowLeftRight, Landmark, LayoutDashboard, Settings } from 'lucide-vue-next'
 
 const route = useRoute()
 
 const tabs = [
   { to: '/', label: 'Özet', icon: LayoutDashboard },
   { to: '/borclar', label: 'Borçlar', icon: Landmark },
-  { to: '/kartlar', label: 'Kartlar', icon: CreditCard },
   { to: '/gelir-gider', label: 'Gelir-Gider', icon: ArrowLeftRight },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings },
 ] as const
@@ -23,7 +22,7 @@ function isActive(to: string) {
     class="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 backdrop-blur-md dark:border-ink-800 dark:bg-ink-900/90"
     aria-label="Ana menü"
   >
-    <ul class="mx-auto grid max-w-xl grid-cols-5">
+    <ul class="mx-auto grid max-w-xl grid-cols-4">
       <li v-for="tab in tabs" :key="tab.to">
         <RouterLink
           :to="tab.to"

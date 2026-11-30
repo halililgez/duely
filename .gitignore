@@ -44,3 +44,6 @@ __screenshots__/
 !.env.example
 .vercel
 supabase/.temp
+
+# Superpowers çalışma alanı
+.superpowers

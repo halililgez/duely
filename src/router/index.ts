@@ -56,12 +56,6 @@ const router = createRouter({
       meta: { title: 'Borcu düzenle', back: 'debts' },
     },
     {
-      path: '/kartlar',
-      name: 'cards',
-      component: () => import('@/views/CardsView.vue'),
-      meta: { title: 'Kartlar' },
-    },
-    {
       path: '/gelir-gider',
       name: 'cashflow',
       component: () => import('@/views/CashflowView.vue'),
