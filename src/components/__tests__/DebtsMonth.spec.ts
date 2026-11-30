@@ -62,6 +62,28 @@ describe('DebtsMonth', () => {
     expect(markPaid).toHaveBeenCalledWith('i1')
   })
 
+  it('farklı tutarla ödenmiş taksitte işaret kaldırmadan önce onay ister', async () => {
+    const partial = debt()
+    partial.installments[0] = {
+      ...partial.installments[0]!,
+      paidAt: `${month}-02`,
+      paidAmount: 300000,
+    }
+    const { wrapper } = setup([partial])
+    const markUnpaid = vi.spyOn(useDebtsStore(), 'markUnpaid').mockResolvedValue()
+    const confirm = vi.fn<(message?: string) => boolean>().mockReturnValueOnce(false)
+    vi.stubGlobal('confirm', confirm)
+    const button = wrapper.get('button[aria-label="İhtiyaç kredisi: işareti geri al"]')
+
+    await button.trigger('click')
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(markUnpaid).not.toHaveBeenCalled()
+
+    confirm.mockReturnValueOnce(true)
+    await button.trigger('click')
+    expect(markUnpaid).toHaveBeenCalledWith('i1')
+  })
+
   it('boş ayda mesaj gösterir', () => {
     const { wrapper } = setup([])
     expect(wrapper.text()).toContain('Bu ayda taksit yok.')
