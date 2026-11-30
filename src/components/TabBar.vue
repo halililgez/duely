@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { ArrowLeftRight, CreditCard, Landmark, LayoutDashboard, Settings } from 'lucide-vue-next'
+
+const route = useRoute()
 
 const tabs = [
   { to: '/', label: 'Özet', icon: LayoutDashboard },
@@ -9,6 +11,11 @@ const tabs = [
   { to: '/gelir-gider', label: 'Gelir-Gider', icon: ArrowLeftRight },
   { to: '/ayarlar', label: 'Ayarlar', icon: Settings },
 ] as const
+
+/** Alt sayfalarda da (ör. /borclar/123) ilgili sekme seçili görünsün. */
+function isActive(to: string) {
+  return to === '/' ? route.path === '/' : route.path === to || route.path.startsWith(`${to}/`)
+}
 </script>
 
 <template>
@@ -20,8 +27,13 @@ const tabs = [
       <li v-for="tab in tabs" :key="tab.to">
         <RouterLink
           :to="tab.to"
-          class="flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-medium text-slate-500 transition-colors dark:text-slate-400"
-          exact-active-class="!text-brand-600 dark:!text-brand-400"
+          class="flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-medium transition-colors"
+          :class="
+            isActive(tab.to)
+              ? 'text-brand-600 dark:text-brand-400'
+              : 'text-slate-500 dark:text-slate-400'
+          "
+          :aria-current="isActive(tab.to) ? 'page' : undefined"
         >
           <component :is="tab.icon" class="size-6" :stroke-width="1.75" />
           {{ tab.label }}

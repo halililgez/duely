@@ -7,11 +7,15 @@ declare module 'vue-router' {
     public?: boolean
     /** Başlıkta görünen ad */
     title?: string
+    /** Geri butonu gösterilir; doğrudan açıldıysa bu route'a dönülür */
+    back?: string
   }
 }
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // Geri gelince eski konuma, yeni sayfada en üste.
+  scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
   routes: [
     {
       path: '/giris',
@@ -30,6 +34,26 @@ const router = createRouter({
       name: 'debts',
       component: () => import('@/views/DebtsView.vue'),
       meta: { title: 'Borçlar' },
+    },
+    {
+      path: '/borclar/yeni',
+      name: 'debt-new',
+      component: () => import('@/views/DebtFormView.vue'),
+      meta: { title: 'Yeni borç', back: 'debts' },
+    },
+    {
+      path: '/borclar/:id',
+      name: 'debt',
+      component: () => import('@/views/DebtDetailView.vue'),
+      props: true,
+      meta: { title: 'Borç', back: 'debts' },
+    },
+    {
+      path: '/borclar/:id/duzenle',
+      name: 'debt-edit',
+      component: () => import('@/views/DebtFormView.vue'),
+      props: true,
+      meta: { title: 'Borcu düzenle', back: 'debts' },
     },
     {
       path: '/kartlar',

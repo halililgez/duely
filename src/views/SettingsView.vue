@@ -16,7 +16,8 @@ const themes: { value: ThemePreference; label: string }[] = [
 
 async function logout() {
   await auth.signOut()
-  await router.replace({ name: 'login' })
+  // Tam yeniden yükleme: bellekteki tüm veriler (store'lar) temizlensin.
+  window.location.replace(router.resolve({ name: 'login' }).href)
 }
 </script>
 
