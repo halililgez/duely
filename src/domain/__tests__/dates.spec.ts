@@ -6,6 +6,7 @@ import {
   diffDays,
   formatTRDate,
   formatTRMonth,
+  formatTRMonthShort,
   isYearMonth,
   monthRange,
   parseIso,
@@ -90,5 +91,12 @@ describe('ay yardımcıları', () => {
     expect(isYearMonth('2026-12')).toBe(true)
     expect(isYearMonth('2026-13')).toBe(false)
     expect(isYearMonth(undefined)).toBe(false)
+  })
+})
+
+describe('formatTRMonthShort', () => {
+  it('kısa ay adı', () => {
+    expect(formatTRMonthShort('2026-11')).toBe('Kas')
+    expect(formatTRMonthShort('2027-01')).toBe('Oca')
   })
 })

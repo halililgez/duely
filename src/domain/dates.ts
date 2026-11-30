@@ -134,3 +134,11 @@ export function monthRange(ym: YearMonth): { from: IsoDate; to: IsoDate } {
 export function isYearMonth(value: unknown): value is YearMonth {
   return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
 }
+
+const trShortMonthFormatter = new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: 'UTC' })
+
+/** '2026-11' → 'Kas' */
+export function formatTRMonthShort(ym: YearMonth): string {
+  const [y, m] = ym.split('-').map(Number)
+  return trShortMonthFormatter.format(new Date(Date.UTC(y!, m! - 1, 1))).replace('.', '')
+}
