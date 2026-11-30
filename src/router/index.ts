@@ -68,6 +68,31 @@ const router = createRouter({
       meta: { title: 'Gelir-Gider' },
     },
     {
+      path: '/gelir-gider/yeni',
+      name: 'cashflow-new',
+      component: () => import('@/views/CashflowItemFormView.vue'),
+      meta: { title: 'Yeni kayıt', back: 'cashflow' },
+    },
+    {
+      path: '/gelir-gider/kayitlar',
+      name: 'cashflow-items',
+      component: () => import('@/views/CashflowItemsView.vue'),
+      meta: { title: 'Tüm kayıtlar', back: 'cashflow' },
+    },
+    {
+      path: '/gelir-gider/kayit/:id',
+      name: 'cashflow-edit',
+      component: () => import('@/views/CashflowItemFormView.vue'),
+      props: true,
+      meta: { title: 'Kaydı düzenle', back: 'cashflow-items' },
+    },
+    {
+      path: '/gelir-gider/kategoriler',
+      name: 'categories',
+      component: () => import('@/views/CategoriesView.vue'),
+      meta: { title: 'Kategoriler', back: 'cashflow' },
+    },
+    {
       path: '/ayarlar',
       name: 'settings',
       component: () => import('@/views/SettingsView.vue'),
