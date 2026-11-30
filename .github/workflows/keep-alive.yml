@@ -1,0 +1,33 @@
+name: Keep-alive
+
+# Supabase free proje 7 gün istek almazsa duraklatılır; 3 günde bir küçük bir istek atar.
+on:
+  schedule:
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Secret'ları kontrol et
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::SUPABASE_URL ve SUPABASE_PUBLISHABLE_KEY secret'ları eklenmemiş (README → Canlı ortam)."
+            exit 1
+          fi
+
+      # Girişsiz istek: RLS boş dizi döndürür, veri okunmaz; istek projeyi aktif sayar.
+      - name: Supabase'e istek at
+        run: |
+          curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' \
+            "${SUPABASE_URL%/}/rest/v1/categories?select=id&limit=1" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY"
