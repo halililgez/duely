@@ -1,0 +1,69 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Girişsiz erişilebilir sayfa */
+    public?: boolean
+    /** Başlıkta görünen ad */
+    title?: string
+  }
+}
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    {
+      path: '/giris',
+      name: 'login',
+      component: () => import('@/views/LoginView.vue'),
+      meta: { public: true, title: 'Giriş' },
+    },
+    {
+      path: '/',
+      name: 'dashboard',
+      component: () => import('@/views/DashboardView.vue'),
+      meta: { title: 'Özet' },
+    },
+    {
+      path: '/borclar',
+      name: 'debts',
+      component: () => import('@/views/DebtsView.vue'),
+      meta: { title: 'Borçlar' },
+    },
+    {
+      path: '/kartlar',
+      name: 'cards',
+      component: () => import('@/views/CardsView.vue'),
+      meta: { title: 'Kartlar' },
+    },
+    {
+      path: '/gelir-gider',
+      name: 'cashflow',
+      component: () => import('@/views/CashflowView.vue'),
+      meta: { title: 'Gelir-Gider' },
+    },
+    {
+      path: '/ayarlar',
+      name: 'settings',
+      component: () => import('@/views/SettingsView.vue'),
+      meta: { title: 'Ayarlar' },
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  await auth.ready()
+  if (!to.meta.public && !auth.isAuthenticated) {
+    return { name: 'login', query: to.fullPath !== '/' ? { r: to.fullPath } : undefined }
+  }
+  if (to.name === 'login' && auth.isAuthenticated) return { name: 'dashboard' }
+})
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · Duely` : 'Duely'
+})
+
+export default router
