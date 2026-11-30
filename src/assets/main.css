@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+/* Karanlık mod <html class="dark"> ile kontrol edilir. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-ink-950: #0b0f17;
+  --color-ink-900: #111827;
+  --color-ink-800: #1a2232;
+  --color-ink-700: #263044;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased dark:bg-ink-950 dark:text-slate-100;
+    overscroll-behavior-y: none;
+  }
+
+  /* Rakamlar sabit genişlikte hizalansın */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
