@@ -3,10 +3,11 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import type { Debt } from '@/domain/debt'
 import type { CashflowItem } from '@/domain/cashflow'
-import { shiftYearMonth, todayInIstanbul, toYearMonth } from '@/domain/dates'
+import { addDays, shiftYearMonth, todayInIstanbul, toYearMonth } from '@/domain/dates'
 
 vi.mock('@/data/debts', () => ({}))
 vi.mock('@/data/cashflow', () => ({}))
+vi.mock('@/data/categories', () => ({}))
 vi.mock('vue-router', async (orig) => ({
   ...(await orig<typeof import('vue-router')>()),
   useRoute: () => ({ query: {} }),
@@ -23,8 +24,10 @@ vi.stubGlobal(
 
 const { useDebtsStore } = await import('@/stores/debts')
 const { useCashflowStore } = await import('@/stores/cashflow')
+const { useCategoriesStore } = await import('@/stores/categories')
 const { default: DashboardMonth } = await import('../DashboardMonth.vue')
 const { default: PaymentRow } = await import('../PaymentRow.vue')
+const { default: PaydayCard } = await import('../PaydayCard.vue')
 const { default: DashboardView } = await import('@/views/DashboardView.vue')
 
 const today = todayInIstanbul()
@@ -138,6 +141,7 @@ describe('DashboardMonth', () => {
   it('Özet: veri yüklenemezse rakam yerine hata kartı gösterir', async () => {
     vi.spyOn(useDebtsStore(), 'load').mockRejectedValue(new Error('ağ hatası'))
     vi.spyOn(useCashflowStore(), 'load').mockResolvedValue()
+    vi.spyOn(useCategoriesStore(), 'load').mockResolvedValue()
     const view = mount(DashboardView, {
       global: { stubs: { RouterLink: RouterLinkStub } },
     })
@@ -149,5 +153,85 @@ describe('DashboardMonth', () => {
   it("geçmiş ayda etiket 'Ay sonunda kalan'", () => {
     const { wrapper } = setup(shiftYearMonth(month, -1))
     expect(wrapper.text()).toContain('Ay sonunda kalan')
+  })
+})
+
+describe('Maaşa kadar kartı', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  const once = (
+    id: string,
+    kind: 'income' | 'expense',
+    amount: number,
+    date: string,
+    categoryId: string | null = null,
+  ): CashflowItem => ({
+    ...item(id, kind, amount),
+    categoryId,
+    rule: { frequency: 'once', interval: 1, startDate: date, endDate: null },
+  })
+
+  function mountCard({ withSalary = true, overdue = false, m = month } = {}) {
+    const debts = useDebtsStore()
+    const installments = [...loan.installments]
+    if (overdue)
+      installments.push({
+        id: 'i0',
+        seq: 0,
+        dueDate: addDays(today, -3),
+        amount: 120000,
+        paidAt: null,
+        paidAmount: null,
+      })
+    debts.debts = [{ ...loan, installments }]
+    debts.loaded = true
+    const cashflow = useCashflowStore()
+    cashflow.items = [
+      once('Maaş', 'income', 4000000, addDays(today, 10), withSalary ? 'c-maas' : null),
+      once('Kira', 'expense', 1500000, addDays(today, 2)),
+      once('Sonra', 'expense', 999900, addDays(today, 10)),
+    ]
+    cashflow.loaded = true
+    const categories = useCategoriesStore()
+    categories.categories = [
+      { id: 'c-maas', name: 'Maaş', color: '#10b981', kind: 'income', sortOrder: 0 },
+    ]
+    categories.loaded = true
+    return mount(DashboardMonth, {
+      props: { month: m },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+  }
+
+  it('maaşa kadar kartı: tarih, gün ve toplam (maaş günü hariç)', () => {
+    const card = mountCard().getComponent(PaydayCard)
+    expect(card.text()).toContain('Maaşa kadar')
+    expect(card.text()).toContain('(10 gün)')
+    expect(card.text()).toContain('₺19.100,00')
+    expect(card.text()).not.toContain('gecikmiş')
+  })
+
+  it("maaş kaydı yoksa 'Maaş günü bilinmiyor' notu", () => {
+    const card = mountCard({ withSalary: false }).getComponent(PaydayCard)
+    expect(card.text()).toContain('Maaş günü bilinmiyor')
+  })
+
+  it('kalemler varsayılan kapalı, "Kalemleri göster" ile açılır', async () => {
+    const card = mountCard().getComponent(PaydayCard)
+    expect(card.findAllComponents(PaymentRow)).toHaveLength(0)
+    await card.get('button[aria-expanded="false"]').trigger('click')
+    expect(card.findAllComponents(PaymentRow)).toHaveLength(2)
+    expect(card.text()).toContain('Kalemleri gizle')
+  })
+
+  it('gecikmiş varsa "gecikmiş" notu ve toplama dahil', () => {
+    const card = mountCard({ overdue: true }).getComponent(PaydayCard)
+    expect(card.text()).toContain('₺20.300,00')
+    expect(card.text()).toContain('₺1.200,00 gecikmiş')
+  })
+
+  it('geçmiş ay seçiliyken kart yok', () => {
+    const wrapper = mountCard({ m: shiftYearMonth(month, -1) })
+    expect(wrapper.findComponent(PaydayCard).exists()).toBe(false)
   })
 })

@@ -4,9 +4,11 @@ import { AlertTriangle } from 'lucide-vue-next'
 import MoneyText from '@/components/MoneyText.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import PaymentRow from '@/components/PaymentRow.vue'
+import PaydayCard from '@/components/PaydayCard.vue'
 import { useDebtsStore } from '@/stores/debts'
 import { useCashflowStore } from '@/stores/cashflow'
-import { buildCalendar, monthBalance, upcomingPayments } from '@/domain/calendar'
+import { useCategoriesStore } from '@/stores/categories'
+import { buildCalendar, monthBalance, salaryCategoryIds, upcomingPayments } from '@/domain/calendar'
 import {
   addDays,
   monthRange,
@@ -17,6 +19,8 @@ import {
 } from '@/domain/dates'
 
 const UPCOMING_DAYS = 7
+/** Maaş gününün arandığı en uzak gün sayısı */
+const PAYDAY_LOOKAHEAD_DAYS = 60
 /** Önceki aylardan ödenmemişleri yakalamak için geriye bakılan ay sayısı */
 const OVERDUE_LOOKBACK_MONTHS = 12
 
@@ -24,22 +28,24 @@ const month = defineModel<YearMonth>('month', { required: true })
 
 const debts = useDebtsStore()
 const cashflow = useCashflowStore()
+const categories = useCategoriesStore()
 const today = todayInIstanbul()
 const currentMonth = toYearMonth(today)
 
 const calendar = computed(() => {
   const { to } = monthRange(month.value)
   const from = monthRange(shiftYearMonth(month.value, -OVERDUE_LOOKBACK_MONTHS)).from
-  const upcomingEnd = addDays(today, UPCOMING_DAYS - 1)
+  const lookahead = addDays(today, PAYDAY_LOOKAHEAD_DAYS)
   return buildCalendar(
     debts.debts,
     cashflow.items,
     cashflow.records,
     from,
-    upcomingEnd > to ? upcomingEnd : to,
+    lookahead > to ? lookahead : to,
   )
 })
 
+const salaryIds = computed(() => salaryCategoryIds(categories.categories))
 const balance = computed(() => monthBalance(calendar.value, month.value, today))
 // Bu ekranda işaretlenen satırlar listede kalır: yanlış dokunuş yerinde geri alınabilsin.
 const touched = ref(new Set<string>())
@@ -93,6 +99,8 @@ const lines = computed(() => [
         Önceki aylardan ödenmemiş <MoneyText :kurus="balance.overdueBefore" />
       </p>
     </section>
+
+    <PaydayCard v-if="isCurrent" :entries="calendar" :today="today" :salary-ids="salaryIds" />
 
     <section v-if="isCurrent" class="space-y-2" aria-label="Yaklaşan ödemeler">
       <h2 class="px-1 text-sm font-semibold text-slate-500 dark:text-slate-400">

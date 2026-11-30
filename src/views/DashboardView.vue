@@ -6,6 +6,7 @@ import DashboardMonth from '@/components/DashboardMonth.vue'
 import DashboardOverview from '@/components/DashboardOverview.vue'
 import { useDebtsStore } from '@/stores/debts'
 import { useCashflowStore } from '@/stores/cashflow'
+import { useCategoriesStore } from '@/stores/categories'
 import { isYearMonth, todayInIstanbul, toYearMonth, type YearMonth } from '@/domain/dates'
 import { errorMessage } from '@/data/errors'
 
@@ -13,6 +14,7 @@ const route = useRoute()
 const router = useRouter()
 const debts = useDebtsStore()
 const cashflow = useCashflowStore()
+const categories = useCategoriesStore()
 const currentMonth = toYearMonth(todayInIstanbul())
 
 type Mode = 'month' | 'overview'
@@ -40,14 +42,14 @@ const error = ref<string | null>(null)
 async function load(force = false) {
   error.value = null
   try {
-    await Promise.all([debts.load(force), cashflow.load(force)])
+    await Promise.all([debts.load(force), cashflow.load(force), categories.load(force)])
   } catch (e) {
     error.value = errorMessage(e)
   }
 }
 onMounted(() => load())
 
-const ready = computed(() => debts.loaded && cashflow.loaded)
+const ready = computed(() => debts.loaded && cashflow.loaded && categories.loaded)
 </script>
 
 <template>
