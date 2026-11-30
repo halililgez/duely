@@ -7,6 +7,7 @@ import { useUiStore, type ThemePreference } from '@/stores/ui'
 const auth = useAuthStore()
 const ui = useUiStore()
 const router = useRouter()
+const year = new Date().getFullYear()
 
 const themes: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Sistem' },
@@ -76,6 +77,23 @@ async function logout() {
         >
           <LogOut class="size-4" /> Çıkış yap
         </button>
+      </div>
+    </section>
+
+    <section class="space-y-2">
+      <h2
+        class="px-1 text-xs font-semibold tracking-wide text-slate-500 uppercase dark:text-slate-400"
+      >
+        Hakkında
+      </h2>
+      <div class="space-y-1 rounded-2xl bg-white p-4 shadow-sm dark:bg-ink-900">
+        <p class="text-sm font-medium">Duely</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">
+          Halil İlgez tarafından geliştirildi.
+        </p>
+        <p class="text-xs text-slate-400 dark:text-slate-500">
+          © {{ year }} Halil İlgez. Tüm hakları saklıdır.
+        </p>
       </div>
     </section>
   </div>
