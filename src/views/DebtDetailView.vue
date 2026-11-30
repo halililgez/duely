@@ -178,10 +178,16 @@ const statusStyle = {
           <dd class="font-semibold"><MoneyText :kurus="summary.total" /></dd>
         </div>
         <div>
-          <dt class="text-slate-500 dark:text-slate-400">Kalan taksit</dt>
-          <dd class="font-semibold tabular">
-            {{ summary.remainingCount }} / {{ debt.installments.length }}
-          </dd>
+          <template v-if="debt.installments.length === 1">
+            <dt class="text-slate-500 dark:text-slate-400">Tek ödeme</dt>
+            <dd class="font-semibold">{{ summary.remainingCount ? 'Ödenmedi' : 'Ödendi' }}</dd>
+          </template>
+          <template v-else>
+            <dt class="text-slate-500 dark:text-slate-400">Kalan taksit</dt>
+            <dd class="font-semibold tabular">
+              {{ summary.remainingCount }} / {{ debt.installments.length }}
+            </dd>
+          </template>
         </div>
         <div>
           <dt class="text-slate-500 dark:text-slate-400">Bitiş</dt>

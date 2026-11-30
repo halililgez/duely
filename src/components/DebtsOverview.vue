@@ -148,7 +148,11 @@ import { AlertTriangle, Plus } from 'lucide-vue-next'
 
           <div class="flex items-center justify-between gap-2 text-sm">
             <span class="text-slate-500 dark:text-slate-400">
-              {{ summary.paidCount }}/{{ debt.installments.length }} taksit
+              {{
+                debt.installments.length === 1
+                  ? 'Tek ödeme'
+                  : `${summary.paidCount}/${debt.installments.length} taksit`
+              }}
             </span>
             <span
               v-if="summary.overdueCount"

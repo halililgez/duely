@@ -42,6 +42,9 @@ Ana ekrana ekleme (PWA) için HTTPS gerekir; canlı adresi (Vercel) kullan.
 
 İki iş başarısız olursa GitHub sana e-posta gönderir.
 
+**Yeni migration:** `supabase/migrations/` altına yeni bir dosya eklendiğinde onu Supabase **SQL Editor**'da
+çalıştır, sonra `main`'e push et (önce kod yayına çıkarsa yeni alanlar kaydedilemez).
+
 ### Secret'lar (bir kez)
 
 GitHub → repo → **Settings → Secrets and variables → Actions → New repository secret**:
