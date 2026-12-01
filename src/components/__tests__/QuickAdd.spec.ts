@@ -172,8 +172,11 @@ describe('App içinde', () => {
     wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body })
     await flushPromises()
     expect(document.querySelector('button[aria-label="Harcama ekle"]')).not.toBeNull()
+    // Düğme son satırı kapatmasın: alt boşluk düğmenin üst kenarını aşar.
+    expect(document.querySelector('main')!.className).toContain('pb-fab')
     await router.push('/borclar/yeni')
     await flushPromises()
     expect(document.querySelector('button[aria-label="Harcama ekle"]')).toBeNull()
+    expect(document.querySelector('main')!.className).toContain('pb-28')
   })
 })

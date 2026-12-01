@@ -26,7 +26,7 @@ watch(
   <div v-if="!resolved" class="min-h-dvh" />
   <div v-else-if="showShell" class="mx-auto flex min-h-dvh max-w-xl flex-col">
     <AppHeader />
-    <main class="flex-1 px-4 pt-2 pb-28">
+    <main class="flex-1 px-4 pt-2" :class="showQuickAdd ? 'pb-fab' : 'pb-28'">
       <RouterView />
     </main>
     <QuickAddButton v-if="showQuickAdd" />

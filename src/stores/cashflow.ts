@@ -32,11 +32,39 @@ export const useCashflowStore = defineStore('cashflow', () => {
   }
 
   async function saveItem(draft: CashflowItemDraft) {
+    // Süren bir yükleme, kayıttan önceki anlık görüntüyle dönüp yeni kalemi silmesin.
+    if (inflight) await inflight.catch(() => {})
+    const previous = draft.id ? itemById(draft.id) : undefined
     const saved = await api.saveCashflowItem(draft)
     const index = items.value.findIndex((i) => i.id === saved.id)
     if (index >= 0) items.value[index] = saved
     else items.value.push(saved)
+    if (previous) await moveOnceRecord(previous, saved)
     return saved
+  }
+
+  /**
+   * Tek seferlik kalemin tarihi değişince eski tarihteki kaydı (ör. ödendi) yeni tarihe taşır;
+   * yoksa eski kayıt geçmiş olarak kalır ve harcama iki kez sayılır.
+   */
+  async function moveOnceRecord(previous: CashflowItem, saved: CashflowItem) {
+    const from = previous.rule.startDate
+    const to = saved.rule.startDate
+    if (previous.rule.frequency !== 'once' || saved.rule.frequency !== 'once' || from === to) return
+    const old = findRecord(saved.id, from)
+    if (!old) return
+    const moved = await api.upsertOccurrence(saved.id, to, {
+      amount: old.amount,
+      dueDate: null,
+      completedAt:
+        old.completedAt === null ? null : old.completedAt === from ? to : old.completedAt,
+      isSkipped: old.isSkipped,
+    })
+    await api.deleteOccurrence(old.id)
+    records.value = [
+      ...records.value.filter((r) => r.itemId !== saved.id || (r !== old && r.originalDate !== to)),
+      moved,
+    ]
   }
 
   async function removeItem(id: string) {

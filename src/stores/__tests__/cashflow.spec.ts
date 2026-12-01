@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const api = vi.hoisted(() => ({
   saveCashflowItem: vi.fn(),
   upsertOccurrence: vi.fn(),
+  deleteOccurrence: vi.fn(),
+  fetchCashflow: vi.fn(),
 }))
 vi.mock('@/data/cashflow', () => api)
 
@@ -57,5 +59,54 @@ describe('addQuickExpense', () => {
       'Tutarı gir.',
     )
     expect(api.saveCashflowItem).not.toHaveBeenCalled()
+  })
+})
+
+describe('yarış ve tarih düzeltme', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00Z'))
+    api.saveCashflowItem.mockImplementation(async (draft) => ({ ...draft, id: draft.id ?? 'i1' }))
+    api.upsertOccurrence.mockImplementation(async (itemId, originalDate, patch) => ({
+      id: `r-${originalDate}`,
+      itemId,
+      originalDate,
+      ...patch,
+    }))
+    api.deleteOccurrence.mockResolvedValue(undefined)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.clearAllMocks()
+  })
+
+  it('yükleme sürerken eklenen harcama yükleme bitince kaybolmaz', async () => {
+    let resolveFetch!: (v: { items: never[]; records: never[] }) => void
+    api.fetchCashflow.mockReturnValue(new Promise((r) => (resolveFetch = r)))
+    const store = useCashflowStore()
+    const loading = store.load()
+    const adding = store.addQuickExpense(input, [])
+    resolveFetch({ items: [], records: [] })
+    await Promise.all([loading, adding])
+    expect(store.items.map((i) => i.id)).toEqual(['i1'])
+    expect(store.records).toHaveLength(1)
+  })
+
+  it('tek seferlik kalemin tarihi değişince ödendi kaydı yeni tarihe taşınır', async () => {
+    const store = useCashflowStore()
+    await store.addQuickExpense(input, [])
+    const item = store.items[0]!
+    await store.saveItem({ ...item, rule: { ...item.rule, startDate: '2026-11-28' } })
+    expect(api.upsertOccurrence).toHaveBeenLastCalledWith('i1', '2026-11-28', {
+      amount: null,
+      dueDate: null,
+      completedAt: '2026-11-28',
+      isSkipped: false,
+    })
+    expect(api.deleteOccurrence).toHaveBeenCalledWith('r-2026-12-01')
+    expect(store.records.map((r) => [r.originalDate, r.completedAt])).toEqual([
+      ['2026-11-28', '2026-11-28'],
+    ])
   })
 })
