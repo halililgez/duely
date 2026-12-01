@@ -108,7 +108,7 @@ describe('QuickAddButton', () => {
     expect(dialog()).toBeNull()
     expect(useUiStore().toasts.at(-1)).toMatchObject({
       message: 'Harcama eklendi',
-      kind: 'success',
+      kind: 'info',
     })
     await open()
     expect(q<HTMLInputElement>('#quick-amount')!.value).toBe('')

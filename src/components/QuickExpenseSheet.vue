@@ -44,7 +44,7 @@ async function save() {
   saving.value = true
   try {
     await cashflow.addQuickExpense({ ...form }, categories.categories)
-    ui.toast('Harcama eklendi', 'success')
+    ui.toast('Harcama eklendi', 'info')
   } catch (e) {
     ui.toast(errorMessage(e))
   } finally {
