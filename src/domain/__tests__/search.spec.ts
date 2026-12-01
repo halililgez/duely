@@ -46,6 +46,11 @@ describe('foldTR', () => {
     expect(foldTR('  İzmir  IŞIK Ödeme ')).toBe('izmir isik odeme')
     expect(foldTR('ÇĞÜ')).toBe('cgu')
   })
+
+  it('şapkalı harfleri ve ayrık noktayı katlar', () => {
+    expect(foldTR('Kâr Hâlâ Âşık')).toBe('kar hala asik')
+    expect(foldTR('i̇zmir')).toBe('izmir')
+  })
 })
 
 describe('searchRecords', () => {

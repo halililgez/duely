@@ -6,11 +6,16 @@ const FOLD: Record<string, string> = { ı: 'i', ş: 's', ç: 'c', ğ: 'g', ö: '
 
 /** Arama için: Türkçe küçük harf, Türkçe karakterler ASCII karşılığına, boşluklar sadeleşir. */
 export function foldTR(s: string): string {
-  return s
-    .toLocaleLowerCase('tr')
-    .replace(/[ışçğöü]/g, (c) => FOLD[c]!)
-    .trim()
-    .replace(/\s+/g, ' ')
+  return (
+    s
+      .toLocaleLowerCase('tr')
+      .replace(/[ışçğöü]/g, (c) => FOLD[c]!)
+      // Şapkalı harfler (â, î, û) ve ayrık birleşik işaretler (i + U+0307) atılır.
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .trim()
+      .replace(/\s+/g, ' ')
+  )
 }
 
 export interface DebtHit {

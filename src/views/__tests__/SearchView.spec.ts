@@ -55,7 +55,7 @@ const rent: CashflowItem = {
   notes: null,
 }
 
-async function setup(url: string) {
+async function setup(url: string, opts: { loaded?: boolean; fail?: boolean } = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -68,8 +68,12 @@ async function setup(url: string) {
   await router.isReady()
   const debts = useDebtsStore()
   debts.debts = [loan]
-  debts.loaded = true
-  vi.spyOn(debts, 'load').mockResolvedValue()
+  debts.loaded = opts.loaded ?? true
+  const debtsLoad = opts.fail
+    ? vi.spyOn(debts, 'load').mockRejectedValue(new Error('Bağlantı yok'))
+    : opts.loaded === false
+      ? vi.spyOn(debts, 'load').mockReturnValue(new Promise(() => {}))
+      : vi.spyOn(debts, 'load').mockResolvedValue()
   const cashflow = useCashflowStore()
   cashflow.items = [rent]
   cashflow.loaded = true
@@ -80,9 +84,9 @@ async function setup(url: string) {
   ]
   categories.loaded = true
   vi.spyOn(categories, 'load').mockResolvedValue()
-  const wrapper = mount(SearchView, { global: { plugins: [router] } })
+  const wrapper = mount(SearchView, { global: { plugins: [router] }, attachTo: document.body })
   await flushPromises()
-  return { wrapper, router }
+  return { wrapper, router, debtsLoad }
 }
 
 describe('SearchView', () => {
@@ -125,5 +129,30 @@ describe('SearchView', () => {
     const { wrapper } = await setup('/ara?q=konut')
     expect(wrapper.text()).not.toContain('41.200')
     expect(wrapper.text()).not.toContain('15.000')
+  })
+
+  it('açılınca arama kutusu odaklanır', async () => {
+    const { wrapper } = await setup('/ara')
+    expect(document.activeElement).toBe(wrapper.find('input[type="search"]').element)
+    wrapper.unmount()
+  })
+
+  it('veri yüklenirken "Sonuç yok" göstermez', async () => {
+    const { wrapper } = await setup('/ara?q=zzz', { loaded: false })
+    expect(wrapper.text()).not.toContain('Sonuç yok')
+    expect(wrapper.text()).toContain('Yükleniyor')
+    wrapper.unmount()
+  })
+
+  it('yükleme hatasında mesaj ve tekrar dene', async () => {
+    const { wrapper, debtsLoad } = await setup('/ara?q=kira', { fail: true })
+    expect(wrapper.text()).toContain('Tekrar dene')
+    debtsLoad.mockClear()
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Tekrar dene')!
+      .trigger('click')
+    expect(debtsLoad).toHaveBeenCalledWith(true)
+    wrapper.unmount()
   })
 })

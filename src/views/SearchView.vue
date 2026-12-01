@@ -34,7 +34,14 @@ async function load(force = false) {
     error.value = errorMessage(e)
   }
 }
-onMounted(() => load())
+const input = ref<HTMLInputElement>()
+// autofocus SPA içinde gelinen sayfada çalışmaz; elle odaklanır.
+onMounted(() => {
+  input.value?.focus()
+  load()
+})
+
+const ready = computed(() => debts.loaded && cashflow.loaded && categories.loaded)
 
 const isEmptyQuery = computed(() => foldTR(query.value) === '')
 const results = computed(() =>
@@ -51,13 +58,13 @@ const hasResults = computed(() => results.value.debts.length + results.value.ite
         class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400"
       />
       <input
+        ref="input"
         v-model="query"
         type="search"
         class="field pl-11"
         placeholder="Borç ya da kayıt adı"
         autocomplete="off"
         enterkeyhint="search"
-        autofocus
       />
     </label>
 
@@ -71,6 +78,7 @@ const hasResults = computed(() => results.value.debts.length + results.value.ite
     <p v-else-if="isEmptyQuery" class="px-1 text-sm text-slate-500 dark:text-slate-400">
       Borç ya da kayıt adı yaz
     </p>
+    <p v-else-if="!ready" class="px-1 text-sm text-slate-500 dark:text-slate-400">Yükleniyor…</p>
     <p v-else-if="!hasResults" class="px-1 text-sm text-slate-500 dark:text-slate-400">Sonuç yok</p>
 
     <template v-else>
