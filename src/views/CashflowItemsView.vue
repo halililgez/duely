@@ -25,9 +25,15 @@ onMounted(async () => {
 
 const groups = computed(() => {
   const sort = (a: CashflowItem, b: CashflowItem) => a.name.localeCompare(b.name, 'tr')
+  // Hızlı girilen harcamalar planlı kalemleri boğmasın: tek seferlikler ayrı, en yenisi üstte.
+  const planned = store.items.filter((i) => i.rule.frequency !== 'once')
+  const once = store.items
+    .filter((i) => i.rule.frequency === 'once')
+    .sort((a, b) => b.rule.startDate.localeCompare(a.rule.startDate) || sort(a, b))
   return [
-    { title: 'Gelirler', items: store.items.filter((i) => i.kind === 'income').sort(sort) },
-    { title: 'Giderler', items: store.items.filter((i) => i.kind === 'expense').sort(sort) },
+    { title: 'Gelirler', items: planned.filter((i) => i.kind === 'income').sort(sort) },
+    { title: 'Giderler', items: planned.filter((i) => i.kind === 'expense').sort(sort) },
+    { title: 'Tek seferlik', items: once },
   ].filter((g) => g.items.length > 0)
 })
 </script>
