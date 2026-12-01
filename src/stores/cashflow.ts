@@ -2,7 +2,8 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import * as api from '@/data/cashflow'
 import type { CashflowItemDraft, OccurrencePatch } from '@/data/cashflow'
-import type { CashflowItem, Occurrence, OccurrenceRecord } from '@/domain/cashflow'
+import type { CashflowItem, Category, Occurrence, OccurrenceRecord } from '@/domain/cashflow'
+import { quickExpenseDraft, type QuickExpenseInput } from '@/domain/quickExpense'
 import { todayInIstanbul } from '@/domain/dates'
 
 export const useCashflowStore = defineStore('cashflow', () => {
@@ -113,8 +114,25 @@ export const useCashflowStore = defineStore('cashflow', () => {
     })
   }
 
+  /** Hızlı harcama: tek seferlik gideri kaydeder ve o tarihte ödendi işaretler. */
+  async function addQuickExpense(input: QuickExpenseInput, categories: readonly Category[]) {
+    const result = quickExpenseDraft(input, categories, todayInIstanbul())
+    if ('error' in result) throw new Error(result.error)
+    const item = await saveItem(result.draft)
+    try {
+      await updateOccurrence(
+        { item, originalDate: input.date },
+        { amount: null, dueDate: null, completedAt: input.date, isSkipped: false },
+      )
+    } catch {
+      throw new Error('Harcama eklendi ama ödendi işaretlenemedi')
+    }
+    return item
+  }
+
   return {
     items,
+    addQuickExpense,
     records,
     loaded,
     load,
