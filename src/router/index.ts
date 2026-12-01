@@ -87,6 +87,12 @@ const router = createRouter({
       meta: { title: 'Kategoriler', back: 'cashflow' },
     },
     {
+      path: '/ara',
+      name: 'search',
+      component: () => import('@/views/SearchView.vue'),
+      meta: { title: 'Ara', back: 'dashboard' },
+    },
+    {
       path: '/ayarlar',
       name: 'settings',
       component: () => import('@/views/SettingsView.vue'),

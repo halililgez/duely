@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Search } from 'lucide-vue-next'
+import HeaderAction from '@/components/HeaderAction.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import DashboardMonth from '@/components/DashboardMonth.vue'
 import DashboardOverview from '@/components/DashboardOverview.vue'
@@ -53,6 +55,7 @@ const ready = computed(() => debts.loaded && cashflow.loaded && categories.loade
 </script>
 
 <template>
+  <HeaderAction :icon="Search" label="Ara" @click="router.push({ name: 'search' })" />
   <div class="space-y-4">
     <SegmentedControl v-model="mode" :options="modes" label="Görünüm" />
 

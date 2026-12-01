@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Plus } from 'lucide-vue-next'
+import { Plus, Search } from 'lucide-vue-next'
 import HeaderAction from '@/components/HeaderAction.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import DebtsMonth from '@/components/DebtsMonth.vue'
@@ -35,6 +35,7 @@ const month = computed<YearMonth>({
 </script>
 
 <template>
+  <HeaderAction :icon="Search" label="Ara" @click="router.push({ name: 'search' })" />
   <HeaderAction
     :icon="Plus"
     label="Borç ekle"

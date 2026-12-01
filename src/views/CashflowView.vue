@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { Check, List, Plus, Tags } from 'lucide-vue-next'
+import { Check, List, Plus, Search, Tags } from 'lucide-vue-next'
 import BottomSheet from '@/components/BottomSheet.vue'
 import HeaderAction from '@/components/HeaderAction.vue'
 import MoneyInput from '@/components/MoneyInput.vue'
@@ -185,6 +185,7 @@ async function resetOccurrence() {
 </script>
 
 <template>
+  <HeaderAction :icon="Search" label="Ara" @click="router.push({ name: 'search' })" />
   <HeaderAction
     :icon="Plus"
     label="Kayıt ekle"
