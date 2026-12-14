@@ -109,11 +109,11 @@ function statusText(o: Occurrence) {
 }
 
 const statusClass = {
-  done: 'text-brand-600 dark:text-brand-400',
-  skipped: 'text-slate-400',
-  overdue: 'text-red-600 dark:text-red-400',
-  due_today: 'text-amber-600 dark:text-amber-400',
-  upcoming: 'text-slate-500 dark:text-slate-400',
+  done: 'text-primary',
+  skipped: 'text-fg-subtle',
+  overdue: 'text-danger',
+  due_today: 'text-warn',
+  upcoming: 'text-fg-muted',
 } as const
 
 // --- Tekrar düzenleme paneli ---
@@ -197,85 +197,81 @@ async function resetOccurrence() {
     "
   />
 
-  <div class="space-y-4">
-    <MonthSwitcher v-model="month" />
+  <div class="space-y-6">
+    <div class="space-y-3">
+      <MonthSwitcher v-model="month" />
 
-    <section class="card space-y-3">
-      <div class="grid grid-cols-2 gap-3 text-sm">
+      <section class="space-y-5">
         <div>
-          <p class="text-slate-500 dark:text-slate-400">Gelir</p>
-          <p class="text-lg font-semibold text-brand-600 dark:text-brand-400">
-            <MoneyText :kurus="summary.income.expected" />
-          </p>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Alınan <MoneyText :kurus="summary.income.done" />
+          <p class="hero-label">Net (gelir − gider)</p>
+          <p class="hero-amount" :class="summary.net < 0 ? 'text-danger' : ''">
+            <MoneyText :kurus="summary.net" />
           </p>
         </div>
-        <div>
-          <p class="text-slate-500 dark:text-slate-400">Gider</p>
-          <p class="text-lg font-semibold text-red-600 dark:text-red-400">
-            <MoneyText :kurus="summary.expense.expected" />
-          </p>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Ödenen <MoneyText :kurus="summary.expense.done" /> · Kalan
-            <MoneyText :kurus="summary.expense.remaining" />
-          </p>
-        </div>
-      </div>
-      <div
-        class="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-ink-800"
-      >
-        <span class="text-sm text-slate-500 dark:text-slate-400">Net (gelir − gider)</span>
-        <span class="font-bold" :class="summary.net < 0 ? 'text-red-600 dark:text-red-400' : ''">
-          <MoneyText :kurus="summary.net" />
-        </span>
-      </div>
-    </section>
+        <dl class="stat-strip grid-cols-2">
+          <div>
+            <dt class="text-[13px] text-fg-muted">Gelir</dt>
+            <dd class="mt-0.5 text-[17px] font-semibold text-primary">
+              <MoneyText :kurus="summary.income.expected" />
+            </dd>
+            <dd class="mt-0.5 text-xs text-fg-subtle">
+              Alınan <MoneyText :kurus="summary.income.done" />
+            </dd>
+          </div>
+          <div>
+            <dt class="text-[13px] text-fg-muted">Gider</dt>
+            <dd class="mt-0.5 text-[17px] font-semibold">
+              <MoneyText :kurus="summary.expense.expected" />
+            </dd>
+            <dd class="mt-0.5 text-xs text-fg-subtle">
+              Ödenen <MoneyText :kurus="summary.expense.done" /> · Kalan
+              <MoneyText :kurus="summary.expense.remaining" />
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </div>
 
     <SegmentedControl v-model="filter" :options="filters" label="Tür filtresi" />
 
-    <div v-if="error" class="card space-y-3 text-sm">
-      <p class="text-red-600 dark:text-red-400">{{ error }}</p>
+    <div v-if="error" class="error-box">
+      <p>{{ error }}</p>
       <button type="button" class="btn-secondary" @click="load(true)">Tekrar dene</button>
     </div>
 
     <div v-else-if="!store.loaded" class="space-y-2" aria-busy="true">
-      <div v-for="i in 4" :key="i" class="card h-16 animate-pulse" />
+      <div v-for="i in 4" :key="i" class="skeleton h-14" />
     </div>
 
-    <div v-else-if="store.items.length === 0" class="card space-y-3 py-8 text-center">
+    <div v-else-if="store.items.length === 0" class="empty">
       <p class="font-medium">Henüz gelir veya gider kaydın yok</p>
-      <p class="text-sm text-slate-500 dark:text-slate-400">
-        Maaş, kira, faturalar ve abonelikler gibi düzenli kalemleri ekle.
-      </p>
+      <p class="empty-text">Maaş, kira, faturalar ve abonelikler gibi düzenli kalemleri ekle.</p>
       <RouterLink
         :to="{ name: 'cashflow-new' }"
-        class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white"
+        class="inline-flex items-center gap-2 rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg"
       >
         <Plus class="size-4" /> Kayıt ekle
       </RouterLink>
     </div>
 
-    <p v-else-if="visible.length === 0" class="card py-8 text-center text-sm text-slate-500">
-      Bu ay için kayıt yok.
-    </p>
+    <p v-else-if="visible.length === 0" class="empty empty-text">Bu ay için kayıt yok.</p>
 
-    <ul v-else class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
+    <ul v-else class="list">
       <li
         v-for="o in visible"
         :key="keyOf(o)"
-        class="flex items-center gap-3 px-4 py-3"
+        class="list-row"
         :class="o.isSkipped ? 'opacity-50' : ''"
       >
         <button
           type="button"
-          class="grid size-8 shrink-0 place-items-center rounded-full border-2 transition-colors disabled:opacity-40"
+          class="check"
           :class="
             o.completedAt
-              ? 'border-brand-500 bg-brand-500 text-white'
+              ? 'check-on'
               : occurrenceStatus(o, today) === 'overdue'
-                ? 'border-red-400'
-                : 'border-slate-300 dark:border-ink-700'
+                ? 'check-late'
+                : ''
           "
           :aria-label="
             o.completedAt
@@ -294,25 +290,21 @@ async function resetOccurrence() {
           @click="openSheet(o)"
         >
           <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-1.5">
+            <span class="flex items-center gap-2">
               <span
                 v-if="o.item.categoryId && categories.byId.get(o.item.categoryId)"
                 class="size-2 shrink-0 rounded-full"
                 :style="{ backgroundColor: categories.byId.get(o.item.categoryId)!.color }"
               />
-              <span class="truncate text-sm font-medium">{{ o.item.name }}</span>
+              <span class="truncate font-medium">{{ o.item.name }}</span>
             </span>
-            <span class="block text-xs" :class="statusClass[occurrenceStatus(o, today)]">
+            <span class="block text-[13px]" :class="statusClass[occurrenceStatus(o, today)]">
               {{ statusText(o) }}
             </span>
           </span>
           <span
-            class="text-sm font-semibold"
-            :class="
-              o.item.kind === 'income'
-                ? 'text-brand-600 dark:text-brand-400'
-                : 'text-slate-900 dark:text-slate-100'
-            "
+            class="font-semibold"
+            :class="o.item.kind === 'income' ? 'text-primary' : 'text-fg'"
           >
             {{ o.item.kind === 'income' ? '+' : '−' }}<MoneyText :kurus="o.amount" />
           </span>
@@ -323,13 +315,13 @@ async function resetOccurrence() {
     <div class="grid grid-cols-2 gap-3">
       <RouterLink
         :to="{ name: 'cashflow-items' }"
-        class="btn-secondary flex items-center justify-center gap-2 !text-sm"
+        class="btn-secondary flex items-center justify-center gap-2 text-sm"
       >
         <List class="size-4" /> Tüm kayıtlar
       </RouterLink>
       <RouterLink
         :to="{ name: 'categories' }"
-        class="btn-secondary flex items-center justify-center gap-2 !text-sm"
+        class="btn-secondary flex items-center justify-center gap-2 text-sm"
       >
         <Tags class="size-4" /> Kategoriler
       </RouterLink>
@@ -338,7 +330,7 @@ async function resetOccurrence() {
 
   <BottomSheet v-model:open="sheetOpen" :title="current?.item.name ?? ''">
     <form v-if="current" class="space-y-4" novalidate @submit.prevent="saveSheet">
-      <p class="-mt-2 text-sm text-slate-500 dark:text-slate-400">
+      <p class="-mt-3 text-sm text-fg-muted">
         Yalnızca bu tekrarı değiştirir ({{ formatTRDate(current.originalDate) }}).
       </p>
       <div class="grid grid-cols-2 gap-3">
@@ -352,13 +344,11 @@ async function resetOccurrence() {
         </label>
       </div>
       <label class="flex items-center justify-between">
-        <span class="text-sm font-medium">{{
-          current.item.kind === 'income' ? 'Alındı' : 'Ödendi'
-        }}</span>
+        <span class="font-medium">{{ current.item.kind === 'income' ? 'Alındı' : 'Ödendi' }}</span>
         <input
           v-model="edit.completed"
           type="checkbox"
-          class="size-5 accent-brand-600"
+          class="size-5 accent-primary"
           :disabled="edit.skipped"
         />
       </label>
@@ -370,12 +360,12 @@ async function resetOccurrence() {
       </label>
       <label class="flex items-center justify-between">
         <span>
-          <span class="block text-sm font-medium">Bu tekrarı atla</span>
-          <span class="block text-xs text-slate-500 dark:text-slate-400">Toplamlara katılmaz</span>
+          <span class="block font-medium">Bu tekrarı atla</span>
+          <span class="block text-xs text-fg-muted">Toplamlara katılmaz</span>
         </span>
-        <input v-model="edit.skipped" type="checkbox" class="size-5 accent-brand-600" />
+        <input v-model="edit.skipped" type="checkbox" class="size-5 accent-primary" />
       </label>
-      <p v-if="editError" class="text-sm text-red-600 dark:text-red-400">{{ editError }}</p>
+      <p v-if="editError" class="text-sm text-danger">{{ editError }}</p>
       <button type="submit" class="btn-primary" :disabled="!!editError || saving">
         {{ saving ? 'Kaydediliyor…' : 'Kaydet' }}
       </button>
@@ -383,14 +373,14 @@ async function resetOccurrence() {
         <button
           v-if="current.record"
           type="button"
-          class="btn-secondary !text-sm"
+          class="btn-secondary text-sm"
           @click="resetOccurrence"
         >
           Varsayılana döndür
         </button>
         <RouterLink
           :to="{ name: 'cashflow-edit', params: { id: current.item.id } }"
-          class="btn-secondary !text-sm text-center"
+          class="btn-secondary text-center text-sm"
           :class="current.record ? '' : 'col-span-2'"
         >
           Kaydın tamamını düzenle

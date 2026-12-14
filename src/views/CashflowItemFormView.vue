@@ -202,12 +202,12 @@ const unit = computed(
 </script>
 
 <template>
-  <div v-if="loadError" class="card text-sm text-red-600 dark:text-red-400">{{ loadError }}</div>
+  <div v-if="loadError" class="error-box">{{ loadError }}</div>
 
   <form v-else class="space-y-5" novalidate @submit.prevent="submit">
     <SegmentedControl v-model="form.kind" :options="kinds" label="Tür" />
 
-    <section class="card space-y-4">
+    <section class="form-section border-t-0 pt-0">
       <label class="block">
         <span class="field-label">Ad</span>
         <input
@@ -217,16 +217,12 @@ const unit = computed(
           :placeholder="form.kind === 'income' ? 'ör. Maaş, Kira geliri' : 'ör. Elektrik, Netflix'"
           :aria-invalid="submitted && !!errors.name"
         />
-        <span v-if="submitted && errors.name" class="mt-1 block text-sm text-red-600">{{
-          errors.name
-        }}</span>
+        <span v-if="submitted && errors.name" class="field-error">{{ errors.name }}</span>
       </label>
       <label class="block">
         <span class="field-label">Tutar</span>
         <MoneyInput v-model="form.amount" :invalid="submitted && !!errors.amount" />
-        <span v-if="submitted && errors.amount" class="mt-1 block text-sm text-red-600">{{
-          errors.amount
-        }}</span>
+        <span v-if="submitted && errors.amount" class="field-error">{{ errors.amount }}</span>
       </label>
       <div>
         <span class="field-label">Kategori</span>
@@ -234,7 +230,7 @@ const unit = computed(
       </div>
     </section>
 
-    <section class="card space-y-4">
+    <section class="form-section">
       <SegmentedControl v-model="form.frequency" :options="frequencies" label="Tekrar" />
 
       <label class="block">
@@ -243,7 +239,7 @@ const unit = computed(
       </label>
 
       <template v-if="form.frequency !== 'once'">
-        <label class="flex items-center gap-2 text-sm">
+        <label class="flex items-center gap-2">
           <span class="font-medium">Her</span>
           <input
             v-model.number="form.interval"
@@ -251,7 +247,7 @@ const unit = computed(
             inputmode="numeric"
             min="1"
             max="52"
-            class="field tabular !w-20 !py-2 text-center"
+            class="field tabular w-20 py-2 text-center"
           />
           <span class="font-medium">{{ unit }} bir</span>
         </label>
@@ -289,8 +285,8 @@ const unit = computed(
         </div>
 
         <label class="flex items-center justify-between">
-          <span class="text-sm font-medium">Bitiş tarihi var</span>
-          <input v-model="form.hasEnd" type="checkbox" class="size-5 accent-brand-600" />
+          <span class="font-medium">Bitiş tarihi var</span>
+          <input v-model="form.hasEnd" type="checkbox" class="size-5 accent-primary" />
         </label>
         <label v-if="form.hasEnd" class="block">
           <span class="field-label">Bitiş (son tekrar dahil)</span>
@@ -298,11 +294,11 @@ const unit = computed(
         </label>
       </template>
 
-      <div class="rounded-xl bg-slate-100 px-3 py-2.5 text-sm dark:bg-ink-800" aria-live="polite">
-        <p v-if="errors.rule" class="text-red-600 dark:text-red-400">{{ errors.rule }}</p>
+      <div class="rounded-field bg-surface-2 px-3.5 py-3 text-sm" aria-live="polite">
+        <p v-if="errors.rule" class="text-danger">{{ errors.rule }}</p>
         <template v-else-if="preview">
           <p class="font-medium">{{ preview.text }}</p>
-          <p class="mt-1 text-slate-500 dark:text-slate-400">
+          <p class="mt-1 text-fg-muted">
             {{
               preview.dates.length
                 ? 'Sıradaki: ' + preview.dates.map(formatTRDate).join(' · ')
@@ -313,18 +309,18 @@ const unit = computed(
       </div>
     </section>
 
-    <section class="card space-y-4">
+    <section class="form-section">
       <label v-if="isEdit" class="flex items-center justify-between">
         <span>
-          <span class="block text-sm font-medium">Aktif</span>
-          <span class="block text-xs text-slate-500 dark:text-slate-400"
+          <span class="block font-medium">Aktif</span>
+          <span class="block text-xs text-fg-muted"
             >Kapatırsan yeni tekrar oluşmaz, geçmiş korunur</span
           >
         </span>
-        <input v-model="form.isActive" type="checkbox" class="size-5 accent-brand-600" />
+        <input v-model="form.isActive" type="checkbox" class="size-5 accent-primary" />
       </label>
       <label class="block">
-        <span class="field-label">Not <span class="text-slate-400">(isteğe bağlı)</span></span>
+        <span class="field-label">Not <span class="optional">(isteğe bağlı)</span></span>
         <textarea v-model="form.notes" rows="2" maxlength="1000" class="field" />
       </label>
     </section>
@@ -332,13 +328,6 @@ const unit = computed(
     <button type="submit" class="btn-primary" :disabled="saving">
       {{ saving ? 'Kaydediliyor…' : isEdit ? 'Değişiklikleri kaydet' : 'Kaydet' }}
     </button>
-    <button
-      v-if="isEdit"
-      type="button"
-      class="btn-secondary !text-red-600 dark:!text-red-400"
-      @click="remove"
-    >
-      Kaydı sil
-    </button>
+    <button v-if="isEdit" type="button" class="btn-danger" @click="remove">Kaydı sil</button>
   </form>
 </template>

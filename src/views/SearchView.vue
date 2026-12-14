@@ -51,11 +51,12 @@ const hasResults = computed(() => results.value.debts.length + results.value.ite
 </script>
 
 <template>
-  <div class="space-y-4">
+  <div class="space-y-6">
     <label class="relative block">
       <span class="sr-only">Ara</span>
       <Search
-        class="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-slate-400"
+        class="pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-fg-subtle"
+        :stroke-width="1.75"
       />
       <input
         ref="input"
@@ -68,32 +69,28 @@ const hasResults = computed(() => results.value.debts.length + results.value.ite
       />
     </label>
 
-    <div v-if="error" class="card space-y-3 text-sm">
-      <p class="text-red-600 dark:text-red-400">{{ error }}</p>
-      <button type="button" class="font-semibold text-brand-600" @click="load(true)">
-        Tekrar dene
-      </button>
+    <div v-if="error" class="error-box">
+      <p>{{ error }}</p>
+      <button type="button" class="link" @click="load(true)">Tekrar dene</button>
     </div>
 
-    <p v-else-if="isEmptyQuery" class="px-1 text-sm text-slate-500 dark:text-slate-400">
-      Borç ya da kayıt adı yaz
-    </p>
-    <p v-else-if="!ready" class="px-1 text-sm text-slate-500 dark:text-slate-400">Yükleniyor…</p>
-    <p v-else-if="!hasResults" class="px-1 text-sm text-slate-500 dark:text-slate-400">Sonuç yok</p>
+    <p v-else-if="isEmptyQuery" class="text-sm text-fg-muted">Borç ya da kayıt adı yaz</p>
+    <p v-else-if="!ready" class="text-sm text-fg-muted">Yükleniyor…</p>
+    <p v-else-if="!hasResults" class="text-sm text-fg-muted">Sonuç yok</p>
 
     <template v-else>
       <section v-if="results.debts.length" class="space-y-2">
         <h2 class="section-title">Borçlar</h2>
-        <ul class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
+        <ul class="list">
           <li v-for="{ debt, closed } in results.debts" :key="debt.id">
             <RouterLink
               :to="{ name: 'debt', params: { id: debt.id } }"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              class="flex items-center justify-between gap-3 py-3.5"
               :class="closed ? 'opacity-60' : ''"
             >
               <span class="min-w-0">
                 <span class="block truncate font-medium">{{ debt.name }}</span>
-                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+                <span class="block truncate text-[13px] text-fg-muted">
                   {{ DEBT_TYPE_LABELS[debt.type]
                   }}<template v-if="debt.installments.length === 1"> · Tek ödeme</template>
                 </span>
@@ -103,9 +100,9 @@ const hasResults = computed(() => results.value.debts.length + results.value.ite
                 <template v-else>
                   <MoneyText
                     :kurus="summarizeDebt(debt.installments, today).remaining"
-                    class="font-semibold"
+                    class="text-[15px] font-semibold"
                   />
-                  <span class="block text-xs text-slate-500 dark:text-slate-400">kalan</span>
+                  <span class="block text-xs text-fg-subtle">kalan</span>
                 </template>
               </span>
             </RouterLink>
@@ -115,23 +112,23 @@ const hasResults = computed(() => results.value.debts.length + results.value.ite
 
       <section v-if="results.items.length" class="space-y-2">
         <h2 class="section-title">Gelir-Gider</h2>
-        <ul class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
+        <ul class="list">
           <li v-for="{ item, categoryName } in results.items" :key="item.id">
             <RouterLink
               :to="{ name: 'cashflow-edit', params: { id: item.id } }"
-              class="flex items-center justify-between gap-3 px-4 py-3"
+              class="flex items-center justify-between gap-3 py-3.5"
               :class="item.isActive ? '' : 'opacity-60'"
             >
               <span class="min-w-0">
                 <span class="block truncate font-medium">{{ item.name }}</span>
-                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+                <span class="block truncate text-[13px] text-fg-muted">
                   {{ item.kind === 'income' ? 'Gelir' : 'Gider'
                   }}<template v-if="categoryName"> · {{ categoryName }}</template> ·
                   {{ FREQUENCY_LABELS[item.rule.frequency] }}
                   <template v-if="!item.isActive"> · Pasif</template>
                 </span>
               </span>
-              <MoneyText :kurus="item.amount" class="shrink-0 text-sm font-semibold" />
+              <MoneyText :kurus="item.amount" class="shrink-0 font-semibold" />
             </RouterLink>
           </li>
         </ul>

@@ -49,18 +49,14 @@ const ariaLabel = computed(
 </script>
 
 <template>
-  <section class="card space-y-3" aria-label="Borç erimesi">
-    <h2 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Borç erimesi</h2>
+  <section class="space-y-3 border-t border-line pt-5" aria-label="Borç erimesi">
+    <h2 class="section-title">Borç erimesi</h2>
 
-    <p v-if="data.start === 0" class="text-sm text-slate-500 dark:text-slate-400">
-      Aktif borç yok.
-    </p>
+    <p v-if="data.start === 0" class="text-sm text-fg-muted">Aktif borç yok.</p>
     <template v-else>
       <div class="flex items-baseline justify-between text-sm">
         <span class="font-semibold"><MoneyText :kurus="data.start" /></span>
-        <span v-if="lastMonth" class="text-slate-500 dark:text-slate-400"
-          >{{ formatTRMonth(lastMonth) }} borçsuz</span
-        >
+        <span v-if="lastMonth" class="text-fg-muted">{{ formatTRMonth(lastMonth) }} borçsuz</span>
       </div>
       <svg
         :viewBox="`0 0 ${W} ${H}`"
@@ -69,16 +65,16 @@ const ariaLabel = computed(
         role="img"
         :aria-label="ariaLabel"
       >
-        <path :d="area" class="fill-brand-500/15" />
+        <path :d="area" class="fill-primary/12" />
         <path
           :d="line"
-          class="fill-none stroke-brand-500"
+          class="fill-none stroke-primary"
           stroke-width="2"
           vector-effect="non-scaling-stroke"
           stroke-linejoin="round"
         />
       </svg>
-      <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400">
+      <div class="flex justify-between text-xs text-fg-subtle">
         <span v-for="l in labels" :key="l.text + l.anchor">{{ l.text }}</span>
       </div>
     </template>

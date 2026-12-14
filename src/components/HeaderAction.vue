@@ -9,12 +9,12 @@ defineEmits<{ click: [] }>()
   <Teleport to="#header-actions" defer>
     <button
       type="button"
-      class="grid size-10 place-items-center rounded-full text-brand-600 hover:bg-slate-200/70 active:scale-95 dark:text-brand-400 dark:hover:bg-ink-800"
+      class="icon-btn text-fg"
       :aria-label="label"
       :title="label"
       @click="$emit('click')"
     >
-      <component :is="icon" class="size-6" />
+      <component :is="icon" class="size-[22px]" :stroke-width="1.75" />
     </button>
   </Teleport>
 </template>

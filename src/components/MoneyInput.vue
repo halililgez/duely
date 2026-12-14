@@ -41,8 +41,7 @@ watch(model, (value) => {
 
 <template>
   <div class="relative">
-    <span
-      class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+    <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-fg-subtle"
       >₺</span
     >
     <input
@@ -53,7 +52,7 @@ watch(model, (value) => {
       autocomplete="off"
       :placeholder="placeholder ?? '0,00'"
       :aria-invalid="invalid || (text.trim() !== '' && model === null)"
-      class="field tabular pl-9"
+      class="field tabular pl-8"
       @input="onInput"
       @blur="onBlur"
     />

@@ -41,36 +41,37 @@ const groups = computed(() => {
 <template>
   <HeaderAction :icon="Plus" label="Kayıt ekle" @click="router.push({ name: 'cashflow-new' })" />
 
-  <div v-if="error" class="card text-sm text-red-600 dark:text-red-400">{{ error }}</div>
-  <div v-else-if="!store.loaded" class="card h-40 animate-pulse" aria-busy="true" />
-  <p v-else-if="groups.length === 0" class="card py-8 text-center text-sm text-slate-500">
-    Henüz kayıt yok.
-  </p>
+  <div v-if="error" class="error-box">{{ error }}</div>
+  <div v-else-if="!store.loaded" class="space-y-2" aria-busy="true">
+    <div v-for="i in 4" :key="i" class="skeleton h-14" />
+  </div>
+  <p v-else-if="groups.length === 0" class="empty empty-text">Henüz kayıt yok.</p>
 
-  <div v-else class="space-y-5">
+  <div v-else class="space-y-8">
     <section v-for="g in groups" :key="g.title" class="space-y-2">
       <h2 class="section-title">{{ g.title }}</h2>
-      <ul class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
+      <ul class="list">
         <li v-for="item in g.items" :key="item.id">
           <RouterLink
             :to="{ name: 'cashflow-edit', params: { id: item.id } }"
-            class="flex items-center gap-3 px-4 py-3"
+            class="list-row"
             :class="item.isActive ? '' : 'opacity-50'"
           >
             <span
               class="size-2.5 shrink-0 rounded-full"
               :style="{
                 backgroundColor:
-                  (item.categoryId && categories.byId.get(item.categoryId)?.color) || '#94a3b8',
+                  (item.categoryId && categories.byId.get(item.categoryId)?.color) ||
+                  'var(--fg-subtle)',
               }"
             />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm font-medium">{{ item.name }}</span>
-              <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+              <span class="block truncate font-medium">{{ item.name }}</span>
+              <span class="block truncate text-[13px] text-fg-muted">
                 {{ describeRule(item.rule) }}<template v-if="!item.isActive"> · pasif</template>
               </span>
             </span>
-            <span class="text-sm font-semibold"><MoneyText :kurus="item.amount" /></span>
+            <span class="font-semibold"><MoneyText :kurus="item.amount" /></span>
           </RouterLink>
         </li>
       </ul>

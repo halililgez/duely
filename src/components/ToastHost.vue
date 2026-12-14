@@ -19,12 +19,8 @@ const ui = useUiStore()
         v-for="t in ui.toasts"
         :key="t.id"
         type="button"
-        class="pointer-events-auto w-full max-w-md rounded-xl px-4 py-3 text-left text-sm font-medium shadow-lg"
-        :class="
-          t.kind === 'error'
-            ? 'bg-red-600 text-white'
-            : 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-        "
+        class="pointer-events-auto w-full max-w-md rounded-control px-4 py-3 text-left text-sm font-medium shadow-float"
+        :class="t.kind === 'error' ? 'bg-danger text-danger-fg' : 'bg-fg text-canvas'"
         @click="ui.dismissToast(t.id)"
       >
         {{ t.message }}

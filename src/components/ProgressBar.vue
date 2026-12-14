@@ -7,7 +7,7 @@ const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.value)) 
 
 <template>
   <div
-    class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-ink-700"
+    class="h-1.5 overflow-hidden rounded-full bg-surface-2"
     role="progressbar"
     :aria-valuenow="percent"
     aria-valuemin="0"
@@ -15,7 +15,7 @@ const percent = computed(() => Math.round(Math.min(1, Math.max(0, props.value)) 
   >
     <div
       class="h-full rounded-full transition-[width] duration-500"
-      :class="tone === 'danger' ? 'bg-red-500' : 'bg-brand-500'"
+      :class="tone === 'danger' ? 'bg-danger' : 'bg-primary'"
       :style="{ width: `${percent}%` }"
     />
   </div>

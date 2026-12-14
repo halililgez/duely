@@ -59,27 +59,23 @@ import { AlertTriangle, Plus } from 'lucide-vue-next'
 </script>
 
 <template>
-  <div class="space-y-4">
-    <section class="card">
-      <p class="text-sm text-slate-500 dark:text-slate-400">Toplam kalan borç</p>
-      <p class="mt-1 text-3xl font-bold"><MoneyText :kurus="store.totalRemaining" /></p>
-      <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
+  <div class="space-y-6">
+    <section class="space-y-3">
+      <div>
+        <p class="hero-label">Toplam kalan borç</p>
+        <p class="hero-amount"><MoneyText :kurus="store.totalRemaining" /></p>
+      </div>
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
         <span>{{ activeRows.length }} aktif borç</span>
         <span v-if="debtFreeDate">Borçsuz: {{ formatTRDate(debtFreeDate) }}</span>
       </div>
-      <p
-        v-if="overdueTotal > 0"
-        class="mt-3 flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300"
-      >
+      <p v-if="overdueTotal > 0" class="notice-danger">
         <AlertTriangle class="size-4 shrink-0" />
         Gecikmiş ödeme: <MoneyText :kurus="overdueTotal" />
       </p>
     </section>
 
-    <div
-      class="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-ink-800"
-      role="tablist"
-    >
+    <div class="flex gap-2" role="tablist">
       <button
         v-for="t in [
           { v: 'active', l: 'Aktif' },
@@ -89,55 +85,53 @@ import { AlertTriangle, Plus } from 'lucide-vue-next'
         type="button"
         role="tab"
         :aria-selected="tab === t.v"
-        class="rounded-lg py-2 text-sm font-medium"
-        :class="
-          tab === t.v ? 'bg-white shadow-sm dark:bg-ink-700' : 'text-slate-500 dark:text-slate-400'
-        "
+        class="chip py-1.5"
+        :class="tab === t.v ? 'chip-on' : ''"
         @click="tab = t.v"
       >
         {{ t.l }}
       </button>
     </div>
 
-    <div v-if="error" class="card space-y-3 text-sm">
-      <p class="text-red-600 dark:text-red-400">{{ error }}</p>
+    <div v-if="error" class="error-box">
+      <p>{{ error }}</p>
       <button type="button" class="btn-secondary" @click="load(true)">Tekrar dene</button>
     </div>
 
     <div v-else-if="!store.loaded" class="space-y-3" aria-busy="true">
-      <div v-for="i in 3" :key="i" class="card h-28 animate-pulse" />
+      <div v-for="i in 3" :key="i" class="skeleton h-20" />
     </div>
 
-    <div v-else-if="visible.length === 0" class="card py-10 text-center">
+    <div v-else-if="visible.length === 0" class="empty">
       <p class="font-medium">
         {{ tab === 'active' ? 'Aktif borcun yok' : 'Kapanmış ya da arşivlenmiş borç yok' }}
       </p>
       <RouterLink
         v-if="tab === 'active'"
         :to="{ name: 'debt-new' }"
-        class="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white"
+        class="inline-flex items-center gap-2 rounded-control bg-primary px-4 py-2.5 text-sm font-semibold text-primary-fg"
       >
         <Plus class="size-4" /> Borç ekle
       </RouterLink>
     </div>
 
-    <ul v-else class="space-y-3">
+    <ul v-else class="list">
       <li v-for="{ debt, summary } in visible" :key="debt.id">
         <RouterLink
           :to="{ name: 'debt', params: { id: debt.id } }"
-          class="card block space-y-3 active:scale-[0.99]"
+          class="block space-y-2.5 py-4 active:opacity-70"
         >
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <p class="truncate font-semibold">{{ debt.name }}</p>
-              <p class="truncate text-sm text-slate-500 dark:text-slate-400">
+              <p class="truncate text-[13px] text-fg-muted">
                 {{ DEBT_TYPE_LABELS[debt.type]
                 }}<template v-if="debt.creditor"> · {{ debt.creditor }}</template>
               </p>
             </div>
             <div class="text-right">
               <p class="font-semibold"><MoneyText :kurus="summary.remaining" /></p>
-              <p class="text-xs text-slate-500 dark:text-slate-400">kalan</p>
+              <p class="text-xs text-fg-subtle">kalan</p>
             </div>
           </div>
 
@@ -146,26 +140,23 @@ import { AlertTriangle, Plus } from 'lucide-vue-next'
             :tone="summary.overdueCount ? 'danger' : 'brand'"
           />
 
-          <div class="flex items-center justify-between gap-2 text-sm">
-            <span class="text-slate-500 dark:text-slate-400">
+          <div class="flex items-center justify-between gap-2 text-[13px]">
+            <span class="text-fg-muted">
               {{
                 debt.installments.length === 1
                   ? 'Tek ödeme'
                   : `${summary.paidCount}/${debt.installments.length} taksit`
               }}
             </span>
-            <span
-              v-if="summary.overdueCount"
-              class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950 dark:text-red-300"
-            >
+            <span v-if="summary.overdueCount" class="font-semibold text-danger">
               {{ summary.overdueCount }} gecikmiş
             </span>
-            <span v-else-if="summary.next" class="text-slate-500 dark:text-slate-400">
+            <span v-else-if="summary.next" class="text-fg-muted">
               Sonraki: {{ formatTRDate(summary.next.dueDate) }} ·
               <MoneyText :kurus="summary.next.amount" />
             </span>
-            <span v-else-if="debt.isArchived" class="text-slate-500">Arşivde</span>
-            <span v-else class="font-medium text-brand-600 dark:text-brand-400">Tamamlandı</span>
+            <span v-else-if="debt.isArchived" class="text-fg-subtle">Arşivde</span>
+            <span v-else class="font-medium text-primary">Tamamlandı</span>
           </div>
         </RouterLink>
       </li>

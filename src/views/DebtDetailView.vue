@@ -138,114 +138,110 @@ async function remove() {
 }
 
 const statusStyle = {
-  paid: 'text-brand-600 dark:text-brand-400',
-  overdue: 'text-red-600 dark:text-red-400',
-  due_today: 'text-amber-600 dark:text-amber-400',
-  upcoming: 'text-slate-500 dark:text-slate-400',
+  paid: 'text-primary',
+  overdue: 'text-danger',
+  due_today: 'text-warn',
+  upcoming: 'text-fg-muted',
 } as const
 </script>
 
 <template>
-  <div v-if="error" class="card text-sm text-red-600 dark:text-red-400">{{ error }}</div>
-  <div v-else-if="!store.loaded" class="card h-40 animate-pulse" aria-busy="true" />
-  <div v-else-if="!debt || !summary" class="card text-sm">Borç bulunamadı.</div>
+  <div v-if="error" class="error-box">{{ error }}</div>
+  <div v-else-if="!store.loaded" class="space-y-4" aria-busy="true">
+    <div class="skeleton h-5 w-24" />
+    <div class="skeleton h-11 w-48" />
+    <div class="skeleton h-28" />
+  </div>
+  <div v-else-if="!debt || !summary" class="empty empty-text">Borç bulunamadı.</div>
 
-  <div v-else class="space-y-4">
+  <div v-else class="space-y-8">
     <HeaderAction
       :icon="Pencil"
       label="Düzenle"
       @click="router.push({ name: 'debt-edit', params: { id: debt.id } })"
     />
 
-    <section class="card space-y-4">
+    <section class="space-y-4">
       <div class="flex items-end justify-between gap-3">
         <div>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Kalan borç</p>
-          <p class="text-3xl font-bold"><MoneyText :kurus="summary.remaining" /></p>
+          <p class="hero-label">Kalan borç</p>
+          <p class="hero-amount"><MoneyText :kurus="summary.remaining" /></p>
         </div>
-        <p class="text-sm font-semibold text-brand-600 dark:text-brand-400">
+        <p class="tabular pb-1 text-[17px] font-semibold text-primary">
           %{{ Math.round(summary.progress * 100) }}
         </p>
       </div>
       <ProgressBar :value="summary.progress" :tone="summary.overdueCount ? 'danger' : 'brand'" />
-      <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+      <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4">
         <div>
-          <dt class="text-slate-500 dark:text-slate-400">Ödenen</dt>
+          <dt class="text-[13px] text-fg-muted">Ödenen</dt>
           <dd class="font-semibold"><MoneyText :kurus="summary.paid" /></dd>
         </div>
         <div>
-          <dt class="text-slate-500 dark:text-slate-400">Toplam</dt>
+          <dt class="text-[13px] text-fg-muted">Toplam</dt>
           <dd class="font-semibold"><MoneyText :kurus="summary.total" /></dd>
         </div>
         <div>
           <template v-if="debt.installments.length === 1">
-            <dt class="text-slate-500 dark:text-slate-400">Tek ödeme</dt>
+            <dt class="text-[13px] text-fg-muted">Tek ödeme</dt>
             <dd class="font-semibold">{{ summary.remainingCount ? 'Ödenmedi' : 'Ödendi' }}</dd>
           </template>
           <template v-else>
-            <dt class="text-slate-500 dark:text-slate-400">Kalan taksit</dt>
+            <dt class="text-[13px] text-fg-muted">Kalan taksit</dt>
             <dd class="font-semibold tabular">
               {{ summary.remainingCount }} / {{ debt.installments.length }}
             </dd>
           </template>
         </div>
         <div>
-          <dt class="text-slate-500 dark:text-slate-400">Bitiş</dt>
+          <dt class="text-[13px] text-fg-muted">Bitiş</dt>
           <dd class="font-semibold">
             {{ summary.endDate ? formatTRDate(summary.endDate) : '—' }}
           </dd>
         </div>
       </dl>
-      <p
-        v-if="summary.overdueCount"
-        class="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300"
-      >
+      <p v-if="summary.overdueCount" class="notice-danger">
         <AlertTriangle class="size-4 shrink-0" />
         {{ summary.overdueCount }} gecikmiş taksit · <MoneyText :kurus="summary.overdueAmount" />
       </p>
     </section>
 
-    <section class="card space-y-1 text-sm">
+    <section class="space-y-1.5 border-t border-line pt-5 text-sm">
       <p>
-        <span class="text-slate-500 dark:text-slate-400">Tür:</span>
+        <span class="text-fg-muted">Tür:</span>
         {{ DEBT_TYPE_LABELS[debt.type] }}
       </p>
-      <p v-if="debt.creditor">
-        <span class="text-slate-500 dark:text-slate-400">Kime:</span> {{ debt.creditor }}
-      </p>
+      <p v-if="debt.creditor"><span class="text-fg-muted">Kime:</span> {{ debt.creditor }}</p>
       <p v-if="debt.principal !== null">
-        <span class="text-slate-500 dark:text-slate-400">Ana para:</span>
+        <span class="text-fg-muted">Ana para:</span>
         <MoneyText :kurus="debt.principal" /> · Fark:
         <MoneyText :kurus="summary.total - debt.principal" />
       </p>
       <p>
-        <span class="text-slate-500 dark:text-slate-400">Ödeme günü:</span> ayın
-        {{ debt.paymentDay }}. günü<template v-if="debt.shiftWeekend">
+        <span class="text-fg-muted">Ödeme günü:</span> ayın {{ debt.paymentDay }}. günü<template
+          v-if="debt.shiftWeekend"
+        >
           (hafta sonu → pazartesi)</template
         >
       </p>
-      <p v-if="debt.notes" class="pt-1 whitespace-pre-line text-slate-600 dark:text-slate-300">
+      <p v-if="debt.notes" class="pt-1 whitespace-pre-line text-fg-muted">
         {{ debt.notes }}
       </p>
     </section>
 
     <section class="space-y-2">
       <h2 class="section-title">Taksitler</h2>
-      <ol class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
-        <li
-          v-for="inst in debt.installments"
-          :key="inst.id ?? inst.seq"
-          class="flex items-center gap-3 px-4 py-3"
-        >
+      <ol class="list">
+        <li v-for="inst in debt.installments" :key="inst.id ?? inst.seq" class="list-row">
           <button
             type="button"
-            class="grid size-8 shrink-0 place-items-center rounded-full border-2 transition-colors"
+            class="check"
             :class="
               inst.paidAt
-                ? 'border-brand-500 bg-brand-500 text-white'
+                ? 'check-on'
                 : installmentStatus(inst, today) === 'overdue'
-                  ? 'border-red-400'
-                  : 'border-slate-300 dark:border-ink-700'
+                  ? 'check-late'
+                  : ''
             "
             :aria-label="
               inst.paidAt
@@ -264,10 +260,10 @@ const statusStyle = {
             @click="openEdit(inst)"
           >
             <span class="min-w-0 flex-1">
-              <span class="block text-sm font-medium" :class="inst.paidAt ? 'text-slate-400' : ''">
+              <span class="block font-medium" :class="inst.paidAt ? 'text-fg-muted' : ''">
                 {{ inst.seq }}. taksit · {{ formatTRDate(inst.dueDate) }}
               </span>
-              <span class="block text-xs" :class="statusStyle[installmentStatus(inst, today)]">
+              <span class="block text-[13px]" :class="statusStyle[installmentStatus(inst, today)]">
                 <template v-if="inst.paidAt">
                   Ödendi · {{ formatTRDate(inst.paidAt) }}
                   <template v-if="inst.paidAmount !== inst.amount">
@@ -283,7 +279,7 @@ const statusStyle = {
                 <template v-else>Bekliyor</template>
               </span>
             </span>
-            <span class="text-sm font-semibold" :class="inst.paidAt ? 'text-slate-400' : ''">
+            <span class="font-semibold" :class="inst.paidAt ? 'text-fg-muted' : ''">
               <MoneyText :kurus="inst.amount" />
             </span>
           </button>
@@ -302,7 +298,7 @@ const statusStyle = {
       </button>
       <button
         type="button"
-        class="btn-secondary flex items-center justify-center gap-2 !text-red-600 dark:!text-red-400"
+        class="btn-danger flex items-center justify-center gap-2"
         @click="remove"
       >
         <Trash2 class="size-4" /> Sil
@@ -322,11 +318,11 @@ const statusStyle = {
           </label>
         </div>
         <label class="flex items-center justify-between">
-          <span class="text-sm font-medium">Ödendi</span>
+          <span class="font-medium">Ödendi</span>
           <input
             v-model="editing.paid"
             type="checkbox"
-            class="size-5 accent-brand-600"
+            class="size-5 accent-primary"
             @change="onPaidChange"
           />
         </label>
@@ -340,7 +336,7 @@ const statusStyle = {
             <MoneyInput v-model="editing.paidAmount" />
           </label>
         </div>
-        <p v-if="editError" class="text-sm text-red-600 dark:text-red-400">{{ editError }}</p>
+        <p v-if="editError" class="text-sm text-danger">{{ editError }}</p>
         <button type="submit" class="btn-primary" :disabled="!!editError || savingEdit">
           {{ savingEdit ? 'Kaydediliyor…' : 'Kaydet' }}
         </button>

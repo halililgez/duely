@@ -231,10 +231,10 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
 </script>
 
 <template>
-  <div v-if="loadError" class="card text-sm text-red-600 dark:text-red-400">{{ loadError }}</div>
+  <div v-if="loadError" class="error-box">{{ loadError }}</div>
 
   <form v-else class="space-y-5" novalidate @submit.prevent="submit">
-    <section class="card space-y-4">
+    <section class="form-section">
       <label class="block">
         <span class="field-label">Ad</span>
         <input
@@ -244,9 +244,7 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
           placeholder="ör. Konut kredisi, Telefon taksiti"
           :aria-invalid="submitted && !!nameError"
         />
-        <span v-if="submitted && nameError" class="mt-1 block text-sm text-red-600">{{
-          nameError
-        }}</span>
+        <span v-if="submitted && nameError" class="field-error">{{ nameError }}</span>
       </label>
 
       <div>
@@ -256,12 +254,8 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
             v-for="[value, label] in types"
             :key="value"
             type="button"
-            class="rounded-xl border px-3 py-2.5 text-sm font-medium"
-            :class="
-              form.type === value
-                ? 'border-brand-500 bg-brand-500/10 text-brand-700 dark:text-brand-400'
-                : 'border-slate-300 dark:border-ink-700'
-            "
+            class="chip py-2.5"
+            :class="form.type === value ? 'chip-on' : ''"
             :aria-pressed="form.type === value"
             @click="selectType(value)"
           >
@@ -272,7 +266,7 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
 
       <div>
         <span class="field-label">Ödeme</span>
-        <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-ink-800">
+        <div class="tabs grid-cols-2">
           <button
             v-for="k in [
               { v: 'single', l: 'Tek ödeme' },
@@ -280,12 +274,8 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
             ] as const"
             :key="k.v"
             type="button"
-            class="rounded-lg py-2 text-sm font-medium"
-            :class="
-              form.plan === k.v
-                ? 'bg-white shadow-sm dark:bg-ink-700'
-                : 'text-slate-500 dark:text-slate-400'
-            "
+            class="tab"
+            :class="form.plan === k.v ? 'tab-on' : ''"
             :aria-pressed="form.plan === k.v"
             @click="form.plan = k.v"
           >
@@ -295,9 +285,7 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
       </div>
 
       <label class="block">
-        <span class="field-label"
-          >Kime / nereye <span class="text-slate-400">(isteğe bağlı)</span></span
-        >
+        <span class="field-label">Kime / nereye <span class="optional">(isteğe bağlı)</span></span>
         <input
           v-model="form.creditor"
           class="field"
@@ -307,7 +295,7 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
       </label>
     </section>
 
-    <section v-if="single" class="card space-y-4">
+    <section v-if="single" class="form-section">
       <label class="block">
         <span class="field-label">Tutar</span>
         <MoneyInput id="amount" v-model="form.amount" />
@@ -318,9 +306,9 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
       </label>
     </section>
 
-    <section v-else class="card space-y-4">
+    <section v-else class="form-section">
       <div>
-        <div class="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-ink-800">
+        <div class="tabs mb-3 grid-cols-2">
           <button
             v-for="k in [
               { v: 'installment', l: 'Taksit tutarı' },
@@ -328,19 +316,15 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
             ] as const"
             :key="k.v"
             type="button"
-            class="rounded-lg py-2 text-sm font-medium"
-            :class="
-              form.amountKind === k.v
-                ? 'bg-white shadow-sm dark:bg-ink-700'
-                : 'text-slate-500 dark:text-slate-400'
-            "
+            class="tab"
+            :class="form.amountKind === k.v ? 'tab-on' : ''"
             @click="form.amountKind = k.v"
           >
             {{ k.l }}
           </button>
         </div>
         <MoneyInput id="amount" v-model="form.amount" />
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p class="field-hint">
           {{
             form.amountKind === 'installment'
               ? 'Her ay ödenen tutar. Faizli kredilerde bunu kullan.'
@@ -382,12 +366,10 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
 
       <label class="flex items-center justify-between gap-3">
         <span>
-          <span class="block text-sm font-medium">Hafta sonunu pazartesiye kaydır</span>
-          <span class="block text-xs text-slate-500 dark:text-slate-400"
-            >Ödeme günü cumartesi/pazar ise</span
-          >
+          <span class="block font-medium">Hafta sonunu pazartesiye kaydır</span>
+          <span class="block text-xs text-fg-muted">Ödeme günü cumartesi/pazar ise</span>
         </span>
-        <input v-model="form.shiftWeekend" type="checkbox" class="size-5 accent-brand-600" />
+        <input v-model="form.shiftWeekend" type="checkbox" class="size-5 accent-primary" />
       </label>
 
       <label v-if="!isEdit" class="block">
@@ -400,70 +382,67 @@ const types = Object.entries(DEBT_TYPE_LABELS) as [DebtType, string][]
           :max="form.count ?? undefined"
           class="field tabular"
         />
-        <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400"
+        <span class="field-hint"
           >Devam eden bir borcu ekliyorsan ilk taksitler ödendi olarak işaretlenir.</span
         >
       </label>
     </section>
 
-    <section class="card space-y-4">
+    <section class="form-section">
       <label class="block">
         <span class="field-label"
-          >Çekilen ana para <span class="text-slate-400">(isteğe bağlı)</span></span
+          >Çekilen ana para <span class="optional">(isteğe bağlı)</span></span
         >
         <MoneyInput v-model="form.principal" />
-        <span class="mt-1 block text-xs text-slate-500 dark:text-slate-400"
-          >Girersen toplam faiz/fark hesaplanır.</span
-        >
+        <span class="field-hint">Girersen toplam faiz/fark hesaplanır.</span>
       </label>
       <label class="block">
-        <span class="field-label">Not <span class="text-slate-400">(isteğe bağlı)</span></span>
+        <span class="field-label">Not <span class="optional">(isteğe bağlı)</span></span>
         <textarea v-model="form.notes" rows="2" maxlength="1000" class="field" />
       </label>
     </section>
 
-    <section class="card space-y-3" aria-live="polite">
-      <h2 class="section-title !px-0">Ödeme planı</h2>
-      <p v-if="'error' in preview" class="text-sm text-slate-500 dark:text-slate-400">
+    <section class="space-y-3 rounded-group border border-line bg-surface p-4" aria-live="polite">
+      <h2 class="section-title">Ödeme planı</h2>
+      <p v-if="'error' in preview" class="text-sm text-fg-muted">
         {{ preview.error }}
       </p>
       <template v-else>
         <dl class="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <dt class="text-slate-500 dark:text-slate-400">Toplam geri ödeme</dt>
-            <dd class="font-semibold"><MoneyText :kurus="planTotal" /></dd>
+            <dt class="text-[13px] text-fg-muted">Toplam geri ödeme</dt>
+            <dd class="text-[15px] font-semibold"><MoneyText :kurus="planTotal" /></dd>
           </div>
           <div>
-            <dt class="text-slate-500 dark:text-slate-400">
+            <dt class="text-[13px] text-fg-muted">
               {{ single ? 'Ödeme tarihi' : 'Son taksit' }}
             </dt>
-            <dd class="font-semibold">{{ formatTRDate(preview.plan.at(-1)!.dueDate) }}</dd>
+            <dd class="text-[15px] font-semibold">
+              {{ formatTRDate(preview.plan.at(-1)!.dueDate) }}
+            </dd>
           </div>
           <div v-if="interest !== null">
-            <dt class="text-slate-500 dark:text-slate-400">Faiz / fark</dt>
-            <dd class="font-semibold"><MoneyText :kurus="interest" /></dd>
+            <dt class="text-[13px] text-fg-muted">Faiz / fark</dt>
+            <dd class="text-[15px] font-semibold"><MoneyText :kurus="interest" /></dd>
           </div>
         </dl>
-        <ol v-if="!single" class="divide-y divide-slate-100 text-sm dark:divide-ink-800">
+        <ol v-if="!single" class="divide-y divide-line border-t border-line text-sm">
           <li
             v-for="inst in preview.plan.length > 6
               ? [...preview.plan.slice(0, 3), ...preview.plan.slice(-2)]
               : preview.plan"
             :key="inst.seq"
             class="flex justify-between py-2"
-            :class="inst.paidAt ? 'text-slate-400 line-through' : ''"
+            :class="inst.paidAt ? 'text-fg-subtle line-through' : ''"
           >
             <span>{{ inst.seq }}. {{ formatTRDate(inst.dueDate) }}</span>
             <MoneyText :kurus="inst.amount" />
           </li>
         </ol>
-        <p v-if="preview.plan.length > 6" class="text-xs text-slate-500">
+        <p v-if="preview.plan.length > 6" class="text-xs text-fg-muted">
           … toplam {{ preview.plan.length }} taksit
         </p>
-        <p
-          v-if="isEdit && scheduleChanged"
-          class="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-        >
+        <p v-if="isEdit && scheduleChanged" class="notice-warn text-xs">
           Plan yeniden oluşturulacak. Ödendi işaretleri sıra numarasına göre korunur; taksitlerde
           elle yaptığın tutar/tarih değişiklikleri sıfırlanır.
         </p>

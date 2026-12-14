@@ -81,7 +81,7 @@ async function save() {
         <span class="field-label">Tarih</span>
         <input v-model="form.date" type="date" class="field" :max="today" />
       </label>
-      <p v-if="error" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+      <p v-if="error" class="text-sm text-danger">{{ error }}</p>
       <button type="submit" class="btn-primary w-full" :disabled="saving">Kaydet</button>
     </form>
   </BottomSheet>

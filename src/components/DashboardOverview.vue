@@ -65,20 +65,17 @@ const flow = computed(() => monthlyFlow(calendar.value, currentMonth, today))
 </script>
 
 <template>
-  <div class="space-y-4">
-    <section class="card space-y-3">
+  <div class="space-y-9">
+    <section class="space-y-4">
       <div>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Toplam kalan borç</p>
-        <p class="mt-1 text-3xl font-bold"><MoneyText :kurus="debts.totalRemaining" /></p>
+        <p class="hero-label">Toplam kalan borç</p>
+        <p class="hero-amount"><MoneyText :kurus="debts.totalRemaining" /></p>
       </div>
-      <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-fg-muted">
         <span>{{ activeSummaries.length }} aktif borç</span>
         <span v-if="debtFreeDate">Borçsuz: {{ formatTRDate(debtFreeDate) }}</span>
       </div>
-      <p
-        v-if="overdueTotal > 0"
-        class="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300"
-      >
+      <p v-if="overdueTotal > 0" class="notice-danger">
         <AlertTriangle class="size-4 shrink-0" />
         Gecikmiş ödemeler <MoneyText :kurus="overdueTotal" />
       </p>

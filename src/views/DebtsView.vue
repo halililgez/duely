@@ -42,7 +42,7 @@ const month = computed<YearMonth>({
     @click="router.push({ name: 'debt-new', query: month === currentMonth ? {} : { ay: month } })"
   />
 
-  <div class="space-y-4">
+  <div class="space-y-6">
     <SegmentedControl v-model="mode" :options="modes" label="Görünüm" />
     <DebtsMonth v-if="mode === 'month'" v-model:month="month" />
     <DebtsOverview v-else />

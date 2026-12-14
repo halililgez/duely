@@ -13,12 +13,12 @@ const open = ref(false)
   >
     <button
       type="button"
-      class="pointer-events-auto grid size-14 place-items-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 active:scale-95 dark:bg-brand-500"
+      class="pointer-events-auto flex h-12 items-center gap-1.5 rounded-control bg-fg pr-4 pl-3 text-[15px] font-semibold text-canvas shadow-float active:opacity-90"
       aria-label="Harcama ekle"
-      title="Harcama ekle"
       @click="open = true"
     >
-      <Plus class="size-7" />
+      <Plus class="size-5" :stroke-width="2.25" />
+      Harcama ekle
     </button>
   </div>
   <QuickExpenseSheet v-model:open="open" />

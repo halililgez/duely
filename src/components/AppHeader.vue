@@ -18,33 +18,33 @@ function goBack() {
 </script>
 
 <template>
-  <header class="pt-safe sticky top-0 z-20 bg-slate-50/85 backdrop-blur-md dark:bg-ink-950/85">
+  <header class="pt-safe sticky top-0 z-20 bg-canvas/90 backdrop-blur-md">
     <div class="flex h-14 items-center gap-1 px-2">
       <button
         v-if="route.meta.back"
         type="button"
-        class="grid size-10 shrink-0 place-items-center rounded-full text-brand-600 active:scale-95 dark:text-brand-400"
+        class="grid size-10 shrink-0 place-items-center rounded-full text-fg active:bg-surface-2"
         aria-label="Geri"
         @click="goBack"
       >
-        <ChevronLeft class="size-7" />
+        <ChevronLeft class="size-6" :stroke-width="1.75" />
       </button>
       <h1
-        class="min-w-0 flex-1 truncate font-bold tracking-tight"
-        :class="route.meta.back ? 'text-lg' : 'pl-2 text-2xl'"
+        class="min-w-0 flex-1 truncate"
+        :class="route.meta.back ? 'text-[17px] font-semibold' : 'pl-2 text-title font-semibold'"
       >
         {{ title }}
       </h1>
-      <div id="header-actions" class="flex items-center gap-1" />
+      <div id="header-actions" class="flex items-center" />
       <button
         type="button"
-        class="grid size-10 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-200/70 active:scale-95 dark:text-slate-400 dark:hover:bg-ink-800"
+        class="icon-btn"
         :aria-label="ui.hideAmounts ? 'Rakamları göster' : 'Rakamları gizle'"
         :aria-pressed="ui.hideAmounts"
         @click="ui.toggleHideAmounts"
       >
-        <EyeOff v-if="ui.hideAmounts" class="size-5" />
-        <Eye v-else class="size-5" />
+        <EyeOff v-if="ui.hideAmounts" class="size-5" :stroke-width="1.75" />
+        <Eye v-else class="size-5" :stroke-width="1.75" />
       </button>
     </div>
   </header>
