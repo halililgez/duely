@@ -30,38 +30,33 @@ const overdue = computed(() =>
 </script>
 
 <template>
-  <section class="card space-y-3" aria-label="Maaşa kadar">
+  <section class="space-y-3" aria-label="Maaşa kadar">
     <template v-if="payday">
       <div>
-        <p class="text-sm text-slate-500 dark:text-slate-400">
+        <p class="text-[13px] text-fg-muted">
           Maaşa kadar · {{ formatTRDate(payday) }} ({{ diffDays(today, payday) }} gün)
         </p>
-        <p class="mt-1 text-2xl font-bold">
+        <p class="mt-1 text-[22px] font-semibold tracking-tight">
           <MoneyText :kurus="total" />
-          <span class="text-base font-medium text-slate-500 dark:text-slate-400"> çıkacak</span>
+          <span class="text-[15px] font-normal tracking-normal text-fg-muted"> çıkacak</span>
         </p>
-        <p v-if="overdue > 0" class="mt-1 text-sm font-medium text-red-600 dark:text-red-400">
+        <p v-if="overdue > 0" class="mt-1 text-sm font-medium text-danger">
           <MoneyText :kurus="overdue" /> gecikmiş
         </p>
       </div>
 
-      <p v-if="items.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
-        Maaşa kadar ödeme yok.
-      </p>
+      <p v-if="items.length === 0" class="text-sm text-fg-muted">Maaşa kadar ödeme yok.</p>
       <template v-else>
         <button
           type="button"
-          class="flex items-center gap-1 text-sm font-medium text-brand-600 dark:text-brand-400"
+          class="link flex items-center gap-1 text-sm"
           :aria-expanded="open"
           @click="open = !open"
         >
           {{ open ? 'Kalemleri gizle' : 'Kalemleri göster' }}
           <ChevronDown class="size-4 transition-transform" :class="open ? 'rotate-180' : ''" />
         </button>
-        <ul
-          v-if="open"
-          class="-mx-4 divide-y divide-slate-100 border-t border-slate-100 dark:divide-ink-800 dark:border-ink-800"
-        >
+        <ul v-if="open" class="list">
           <PaymentRow
             v-for="entry in items"
             :key="entry.key"
@@ -72,11 +67,9 @@ const overdue = computed(() =>
       </template>
     </template>
 
-    <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else class="text-sm text-fg-muted">
       Maaş günü bilinmiyor — Gelir-Gider'de maaşını
-      <RouterLink :to="{ name: 'cashflow' }" class="font-medium text-brand-600 dark:text-brand-400"
-        >'Maaş' kategorisiyle ekle</RouterLink
-      >.
+      <RouterLink :to="{ name: 'cashflow' }" class="link">'Maaş' kategorisiyle ekle</RouterLink>.
     </p>
   </section>
 </template>

@@ -20,30 +20,28 @@ const active = computed(() => props.months.find((m) => m.month === selected.valu
 </script>
 
 <template>
-  <section class="card space-y-3" aria-label="Aylık akış">
+  <section class="space-y-3 border-t border-line pt-5" aria-label="Aylık akış">
     <div class="flex items-center justify-between">
-      <h2 class="text-sm font-semibold text-slate-500 dark:text-slate-400">Aylık akış</h2>
-      <div class="flex gap-3 text-xs text-slate-500 dark:text-slate-400">
-        <span class="flex items-center gap-1"
-          ><span class="size-2 rounded-sm bg-brand-500" />Gelir</span
+      <h2 class="section-title">Aylık akış</h2>
+      <div class="flex gap-3 text-xs text-fg-muted">
+        <span class="flex items-center gap-1.5"
+          ><span class="size-2 rounded-[2px] bg-primary" />Gelir</span
         >
-        <span class="flex items-center gap-1"
-          ><span class="size-2 rounded-sm bg-slate-400 dark:bg-slate-500" />Çıkış</span
+        <span class="flex items-center gap-1.5"
+          ><span class="size-2 rounded-[2px] bg-fg-subtle" />Çıkış</span
         >
       </div>
     </div>
 
-    <p v-if="isEmpty" class="text-sm text-slate-500 dark:text-slate-400">
-      Bu aylarda gelir ya da gider yok.
-    </p>
+    <p v-if="isEmpty" class="text-sm text-fg-muted">Bu aylarda gelir ya da gider yok.</p>
     <template v-else>
       <div class="grid grid-cols-6 gap-1">
         <button
           v-for="m in months"
           :key="m.month"
           type="button"
-          class="flex flex-col items-center gap-1 rounded-lg py-1"
-          :class="m.month === selected ? 'bg-slate-100 dark:bg-ink-800' : ''"
+          class="flex flex-col items-center gap-1 rounded-field py-1.5"
+          :class="m.month === selected ? 'bg-surface-2' : ''"
           :aria-pressed="m.month === selected"
           :aria-label="formatTRMonth(m.month)"
           @click="selected = m.month"
@@ -61,7 +59,7 @@ const active = computed(() => props.months.find((m) => m.month === selected.valu
               width="10"
               :height="height(m.income)"
               rx="1.5"
-              class="fill-brand-500"
+              class="fill-primary"
             />
             <rect
               x="13"
@@ -69,16 +67,12 @@ const active = computed(() => props.months.find((m) => m.month === selected.valu
               width="10"
               :height="height(m.outflow)"
               rx="1.5"
-              class="fill-slate-400 dark:fill-slate-500"
+              class="fill-fg-subtle"
             />
           </svg>
           <span
             class="text-xs"
-            :class="
-              m.month === current
-                ? 'font-semibold text-slate-900 dark:text-white'
-                : 'text-slate-500 dark:text-slate-400'
-            "
+            :class="m.month === current ? 'font-semibold text-fg' : 'text-fg-muted'"
             >{{ formatTRMonthShort(m.month) }}</span
           >
         </button>
@@ -91,7 +85,7 @@ const active = computed(() => props.months.find((m) => m.month === selected.valu
         <span
           data-test="leftover"
           class="font-semibold"
-          :class="active.leftover < 0 ? 'text-red-600 dark:text-red-400' : ''"
+          :class="active.leftover < 0 ? 'text-red-600' : ''"
           ><MoneyText :kurus="active.leftover"
         /></span>
       </p>

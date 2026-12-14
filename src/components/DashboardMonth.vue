@@ -63,53 +63,48 @@ const lines = computed(() => [
 </script>
 
 <template>
-  <div class="space-y-4">
-    <MonthSwitcher v-model="month" />
+  <div class="space-y-9">
+    <div class="space-y-3">
+      <MonthSwitcher v-model="month" />
 
-    <section class="card space-y-4">
-      <div>
-        <p class="text-sm text-slate-500 dark:text-slate-400">
-          {{ isPast ? 'Ay sonunda kalan' : 'Ay sonunda kalacak' }}
-        </p>
-        <p
-          class="mt-1 text-3xl font-bold"
-          :class="balance.leftover < 0 ? 'text-red-600 dark:text-red-400' : ''"
-        >
-          <MoneyText :kurus="balance.leftover" />
-        </p>
-      </div>
-
-      <dl class="space-y-2 border-t border-slate-100 pt-3 text-sm dark:border-ink-800">
-        <div v-for="line in lines" :key="line.label" class="flex items-baseline justify-between">
-          <dt class="text-slate-500 dark:text-slate-400">{{ line.label }}</dt>
-          <dd class="text-right">
-            <span class="font-semibold"><MoneyText :kurus="line.totals.expected" /></span>
-            <span class="ml-2 text-xs text-slate-500 dark:text-slate-400">
-              {{ line.done }} <MoneyText :kurus="line.totals.done" />
-            </span>
-          </dd>
+      <section class="space-y-5">
+        <div>
+          <p class="hero-label">
+            {{ isPast ? 'Ay sonunda kalan' : 'Ay sonunda kalacak' }}
+          </p>
+          <p class="hero-amount" :class="balance.leftover < 0 ? 'text-danger' : ''">
+            <MoneyText :kurus="balance.leftover" />
+          </p>
         </div>
-      </dl>
 
-      <p
-        v-if="balance.overdueBefore > 0"
-        class="flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-700 dark:bg-red-950/50 dark:text-red-300"
-      >
-        <AlertTriangle class="size-4 shrink-0" />
-        Önceki aylardan ödenmemiş <MoneyText :kurus="balance.overdueBefore" />
-      </p>
-    </section>
+        <dl class="stat-strip grid-cols-3">
+          <div v-for="line in lines" :key="line.label">
+            <dt class="text-[13px] text-fg-muted">{{ line.label }}</dt>
+            <dd class="mt-0.5 font-semibold"><MoneyText :kurus="line.totals.expected" /></dd>
+            <dd class="mt-0.5 text-xs text-fg-subtle">
+              {{ line.done }} <MoneyText :kurus="line.totals.done" />
+            </dd>
+          </div>
+        </dl>
+
+        <p v-if="balance.overdueBefore > 0" class="notice-danger">
+          <AlertTriangle class="size-4 shrink-0" />
+          Önceki aylardan ödenmemiş <MoneyText :kurus="balance.overdueBefore" />
+        </p>
+      </section>
+    </div>
 
     <PaydayCard v-if="isCurrent" :entries="calendar" :today="today" :salary-ids="salaryIds" />
 
     <section v-if="isCurrent" class="space-y-2" aria-label="Yaklaşan ödemeler">
-      <h2 class="px-1 text-sm font-semibold text-slate-500 dark:text-slate-400">
-        Yaklaşan ödemeler ({{ UPCOMING_DAYS }} gün)
+      <h2 class="section-title">
+        Yaklaşan ödemeler
+        <span class="font-normal text-fg-muted">({{ UPCOMING_DAYS }} gün)</span>
       </h2>
-      <p v-if="upcoming.length === 0" class="card py-6 text-center text-sm text-slate-500">
+      <p v-if="upcoming.length === 0" class="empty empty-text">
         Önümüzdeki {{ UPCOMING_DAYS }} günde ödeme yok.
       </p>
-      <ul v-else class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
+      <ul v-else class="list">
         <PaymentRow
           v-for="entry in upcoming"
           :key="entry.key"

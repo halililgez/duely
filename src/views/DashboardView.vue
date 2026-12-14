@@ -56,17 +56,19 @@ const ready = computed(() => debts.loaded && cashflow.loaded && categories.loade
 
 <template>
   <HeaderAction :icon="Search" label="Ara" @click="router.push({ name: 'search' })" />
-  <div class="space-y-4">
+  <div class="space-y-6">
     <SegmentedControl v-model="mode" :options="modes" label="Görünüm" />
 
-    <div v-if="error" class="card space-y-3 text-sm">
-      <p class="text-red-600 dark:text-red-400">{{ error }}</p>
+    <div v-if="error" class="error-box">
+      <p>{{ error }}</p>
       <button type="button" class="btn-secondary" @click="load(true)">Tekrar dene</button>
     </div>
 
-    <div v-else-if="!ready" class="space-y-3" aria-busy="true">
-      <div class="card h-48 animate-pulse" />
-      <div class="card h-32 animate-pulse" />
+    <div v-else-if="!ready" class="space-y-4" aria-busy="true">
+      <div class="skeleton h-5 w-28" />
+      <div class="skeleton h-11 w-52" />
+      <div class="skeleton h-16" />
+      <div class="skeleton h-40" />
     </div>
 
     <template v-else>

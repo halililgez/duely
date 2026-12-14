@@ -98,11 +98,13 @@ async function addSuggested() {
 <template>
   <HeaderAction :icon="Plus" label="Kategori ekle" @click="open()" />
 
-  <div v-if="error" class="card text-sm text-red-600 dark:text-red-400">{{ error }}</div>
-  <div v-else-if="!store.loaded" class="card h-40 animate-pulse" aria-busy="true" />
+  <div v-if="error" class="error-box">{{ error }}</div>
+  <div v-else-if="!store.loaded" class="space-y-2" aria-busy="true">
+    <div v-for="i in 4" :key="i" class="skeleton h-12" />
+  </div>
 
   <div v-else class="space-y-4">
-    <div v-if="store.categories.length === 0" class="card space-y-3 py-8 text-center">
+    <div v-if="store.categories.length === 0" class="empty">
       <p class="font-medium">Henüz kategori yok</p>
       <button type="button" class="btn-primary" @click="addSuggested">
         Önerilen kategorileri ekle
@@ -110,16 +112,16 @@ async function addSuggested() {
       <button type="button" class="btn-secondary" @click="open()">Kendim ekleyeceğim</button>
     </div>
 
-    <ul v-else class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
+    <ul v-else class="list">
       <li v-for="c in store.categories" :key="c.id">
         <button
           type="button"
-          class="flex w-full items-center gap-3 px-4 py-3 text-left"
+          class="flex w-full items-center gap-3 py-3.5 text-left"
           @click="open(c)"
         >
-          <span class="size-4 rounded-full" :style="{ backgroundColor: c.color }" />
-          <span class="flex-1 text-sm font-medium">{{ c.name }}</span>
-          <span class="text-xs text-slate-500 dark:text-slate-400">{{ KIND_LABELS[c.kind] }}</span>
+          <span class="size-3 rounded-full" :style="{ backgroundColor: c.color }" />
+          <span class="flex-1 font-medium">{{ c.name }}</span>
+          <span class="text-[13px] text-fg-muted">{{ KIND_LABELS[c.kind] }}</span>
         </button>
       </li>
     </ul>
@@ -139,7 +141,8 @@ async function addSuggested() {
             v-for="color in CATEGORY_COLORS"
             :key="color"
             type="button"
-            class="grid aspect-square place-items-center rounded-full text-white"
+            class="grid aspect-square place-items-center rounded-full text-on-swatch"
+            :class="edit.color === color ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : ''"
             :style="{ backgroundColor: color }"
             :aria-label="`Renk ${color}`"
             :aria-pressed="edit.color === color"
@@ -152,14 +155,7 @@ async function addSuggested() {
       <button type="submit" class="btn-primary" :disabled="!!nameError || saving">
         {{ saving ? 'Kaydediliyor…' : 'Kaydet' }}
       </button>
-      <button
-        v-if="edit.id"
-        type="button"
-        class="btn-secondary !text-red-600 dark:!text-red-400"
-        @click="remove"
-      >
-        Sil
-      </button>
+      <button v-if="edit.id" type="button" class="btn-danger" @click="remove">Sil</button>
     </form>
   </BottomSheet>
 </template>

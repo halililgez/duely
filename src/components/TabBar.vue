@@ -19,22 +19,23 @@ function isActive(to: string) {
 
 <template>
   <nav
-    class="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/90 backdrop-blur-md dark:border-ink-800 dark:bg-ink-900/90"
+    class="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/90 backdrop-blur-md"
     aria-label="Ana menü"
   >
     <ul class="mx-auto grid max-w-xl grid-cols-4">
       <li v-for="tab in tabs" :key="tab.to">
         <RouterLink
           :to="tab.to"
-          class="flex flex-col items-center gap-1 pt-2 pb-1.5 text-[11px] font-medium transition-colors"
-          :class="
-            isActive(tab.to)
-              ? 'text-brand-600 dark:text-brand-400'
-              : 'text-slate-500 dark:text-slate-400'
-          "
+          class="relative flex flex-col items-center gap-1 pt-2.5 pb-1.5 text-[11px] font-medium transition-colors"
+          :class="isActive(tab.to) ? 'text-fg' : 'text-fg-subtle'"
           :aria-current="isActive(tab.to) ? 'page' : undefined"
         >
-          <component :is="tab.icon" class="size-6" :stroke-width="1.75" />
+          <span
+            v-if="isActive(tab.to)"
+            class="absolute top-0 h-0.5 w-8 rounded-b-full bg-primary"
+            aria-hidden="true"
+          />
+          <component :is="tab.icon" class="size-6" :stroke-width="isActive(tab.to) ? 2 : 1.5" />
           {{ tab.label }}
         </RouterLink>
       </li>

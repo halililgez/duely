@@ -66,31 +66,33 @@ function statusText(row: MonthInstallmentRow) {
 }
 
 function circleClass(row: MonthInstallmentRow) {
-  if (row.installment.paidAt) return 'border-brand-500 bg-brand-500 text-white'
-  if (row.status === 'overdue') return 'border-red-400'
-  return 'border-slate-300 dark:border-ink-700'
+  if (row.installment.paidAt) return 'check-on'
+  if (row.status === 'overdue') return 'check-late'
+  return ''
 }
 </script>
 
 <template>
-  <div class="space-y-4">
-    <MonthSwitcher v-model="month" />
+  <div class="space-y-8">
+    <div class="space-y-3">
+      <MonthSwitcher v-model="month" />
 
-    <section class="card">
-      <p class="text-sm text-slate-500 dark:text-slate-400">{{ title }}</p>
-      <p class="mt-1 text-3xl font-bold"><MoneyText :kurus="view.total" /></p>
-      <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
-        Ödenen <MoneyText :kurus="view.paid" /> · Kalan <MoneyText :kurus="view.remaining" />
-      </p>
-    </section>
+      <section>
+        <p class="hero-label">{{ title }}</p>
+        <p class="hero-amount"><MoneyText :kurus="view.total" /></p>
+        <p class="mt-2 text-sm text-fg-muted">
+          Ödenen <MoneyText :kurus="view.paid" /> · Kalan <MoneyText :kurus="view.remaining" />
+        </p>
+      </section>
+    </div>
 
-    <div v-if="error" class="card space-y-3 text-sm">
-      <p class="text-red-600 dark:text-red-400">{{ error }}</p>
+    <div v-if="error" class="error-box">
+      <p>{{ error }}</p>
       <button type="button" class="btn-secondary" @click="load(true)">Tekrar dene</button>
     </div>
 
     <div v-else-if="!store.loaded" class="space-y-2" aria-busy="true">
-      <div v-for="i in 3" :key="i" class="card h-16 animate-pulse" />
+      <div v-for="i in 3" :key="i" class="skeleton h-14" />
     </div>
 
     <template v-else>
@@ -100,34 +102,21 @@ function circleClass(row: MonthInstallmentRow) {
           { key: 'month', rows: view.rows },
         ].filter((g) => g.key === 'month' || g.rows.length)"
         :key="group.key"
-        :class="
-          group.key === 'overdue'
-            ? 'space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/40'
-            : ''
-        "
+        :class="group.key === 'overdue' ? 'space-y-2' : ''"
         :aria-label="group.key === 'overdue' ? 'Gecikmiş taksitler' : 'Bu ayın taksitleri'"
       >
-        <p
-          v-if="group.key === 'overdue'"
-          class="flex items-center gap-2 px-1 text-sm font-semibold text-red-700 dark:text-red-300"
-        >
+        <p v-if="group.key === 'overdue'" class="notice-danger">
           <AlertTriangle class="size-4 shrink-0" />
           Önceki aylardan gecikmiş · <MoneyText :kurus="view.overdueTotal" />
         </p>
 
-        <p v-if="group.rows.length === 0" class="card py-8 text-center text-sm text-slate-500">
-          Bu ayda taksit yok.
-        </p>
+        <p v-if="group.rows.length === 0" class="empty empty-text">Bu ayda taksit yok.</p>
 
-        <ul v-else class="card divide-y divide-slate-100 !p-0 dark:divide-ink-800">
-          <li
-            v-for="row in group.rows"
-            :key="row.installment.id"
-            class="flex items-center gap-3 px-4 py-3"
-          >
+        <ul v-else class="list">
+          <li v-for="row in group.rows" :key="row.installment.id" class="list-row">
             <button
               type="button"
-              class="grid size-8 shrink-0 place-items-center rounded-full border-2 transition-colors disabled:opacity-40"
+              class="check"
               :class="circleClass(row)"
               :aria-label="
                 row.installment.paidAt
@@ -145,19 +134,19 @@ function circleClass(row: MonthInstallmentRow) {
               class="flex min-w-0 flex-1 items-center gap-3"
             >
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-medium">{{ row.debtName }}</span>
                 <span
-                  class="block text-xs"
-                  :class="
-                    row.status === 'overdue'
-                      ? 'text-red-600 dark:text-red-400'
-                      : 'text-slate-500 dark:text-slate-400'
-                  "
+                  class="block truncate font-medium"
+                  :class="row.installment.paidAt ? 'text-fg-muted' : ''"
+                  >{{ row.debtName }}</span
+                >
+                <span
+                  class="block text-[13px]"
+                  :class="row.status === 'overdue' ? 'text-danger' : 'text-fg-muted'"
                 >
                   {{ statusText(row) }}
                 </span>
               </span>
-              <span class="text-sm font-semibold">
+              <span class="font-semibold" :class="row.installment.paidAt ? 'text-fg-muted' : ''">
                 <MoneyText :kurus="row.installment.paidAmount ?? row.installment.amount" />
               </span>
             </RouterLink>

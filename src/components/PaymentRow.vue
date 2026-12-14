@@ -54,17 +54,11 @@ async function toggle() {
 </script>
 
 <template>
-  <li class="flex items-center gap-3 px-4 py-3">
+  <li class="list-row">
     <button
       type="button"
-      class="grid size-8 shrink-0 place-items-center rounded-full border-2 transition-colors disabled:opacity-40"
-      :class="
-        settled
-          ? 'border-brand-500 bg-brand-500 text-white'
-          : overdue
-            ? 'border-red-400'
-            : 'border-slate-300 dark:border-ink-700'
-      "
+      class="check"
+      :class="settled ? 'check-on' : overdue ? 'check-late' : ''"
       :aria-label="settled ? `${entry.title}: işareti geri al` : `${entry.title}: ödendi işaretle`"
       :aria-pressed="settled"
       :disabled="busy"
@@ -74,16 +68,17 @@ async function toggle() {
     </button>
     <RouterLink :to="target" class="flex min-w-0 flex-1 items-center gap-3">
       <span class="min-w-0 flex-1">
-        <span class="block truncate text-sm font-medium">{{ entry.title }}</span>
-        <span
-          class="block text-xs"
-          :class="overdue ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'"
-        >
+        <span class="block truncate font-medium" :class="settled ? 'text-fg-muted' : ''">{{
+          entry.title
+        }}</span>
+        <span class="block text-[13px]" :class="overdue ? 'text-danger' : 'text-fg-muted'">
           {{ formatTRDate(entry.dueDate) }}{{ entry.dueDate === today ? ' · bugün' : '' }}
           <template v-if="entry.source === 'installment'"> · taksit</template>
         </span>
       </span>
-      <span class="text-sm font-semibold"><MoneyText :kurus="entry.amount" /></span>
+      <span class="font-semibold" :class="settled ? 'text-fg-muted' : ''"
+        ><MoneyText :kurus="entry.amount"
+      /></span>
     </RouterLink>
   </li>
 </template>
