@@ -6,7 +6,6 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 vi.mock('@/data/cashflow', () => ({}))
 vi.mock('@/data/categories', () => ({}))
 vi.mock('@/data/debts', () => ({}))
-vi.mock('@/data/supabase', () => ({ supabase: {} }))
 vi.stubGlobal(
   'matchMedia',
   vi.fn(() => ({

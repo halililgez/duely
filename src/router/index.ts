@@ -1,10 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Girişsiz erişilebilir sayfa */
-    public?: boolean
     /** Başlıkta görünen ad */
     title?: string
     /** Geri butonu gösterilir; doğrudan açıldıysa bu route'a dönülür */
@@ -17,12 +14,6 @@ const router = createRouter({
   // Geri gelince eski konuma, yeni sayfada en üste.
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
   routes: [
-    {
-      path: '/giris',
-      name: 'login',
-      component: () => import('@/views/LoginView.vue'),
-      meta: { public: true, title: 'Giriş' },
-    },
     {
       path: '/',
       name: 'dashboard',
@@ -100,15 +91,6 @@ const router = createRouter({
     },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-})
-
-router.beforeEach(async (to) => {
-  const auth = useAuthStore()
-  await auth.ready()
-  if (!to.meta.public && !auth.isAuthenticated) {
-    return { name: 'login', query: to.fullPath !== '/' ? { r: to.fullPath } : undefined }
-  }
-  if (to.name === 'login' && auth.isAuthenticated) return { name: 'dashboard' }
 })
 
 router.afterEach((to) => {
