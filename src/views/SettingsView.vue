@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackupSection from '@/components/BackupSection.vue'
 import { useUiStore, type ThemePreference } from '@/stores/ui'
 
 const ui = useUiStore()
@@ -39,6 +40,8 @@ const themes: { value: ThemePreference; label: string }[] = [
         </label>
       </div>
     </section>
+
+    <BackupSection />
 
     <section class="space-y-2">
       <h2 class="section-title">Hakkında</h2>

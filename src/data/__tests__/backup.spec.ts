@@ -36,6 +36,7 @@ describe('yedek', () => {
     expect(await db.debts.count()).toBe(1)
   })
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- bilerek bozuk veri üretiliyor
   const broken = (change: (b: any) => void) => {
     const b = sampleBackup()
     change(b)
