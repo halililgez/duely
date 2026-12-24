@@ -9,10 +9,12 @@ export class DataError extends Error {
 
 function describe(cause: unknown): string {
   if (!cause || typeof cause !== 'object') return ''
-  const message = 'message' in cause ? String(cause.message) : ''
-  if (/fetch|network/i.test(message)) return 'sunucuya ulaşılamadı'
-  if (/JWT|session/i.test(message)) return 'oturum süresi doldu, tekrar giriş yap'
-  return message
+  if (isQuota(cause) || ('inner' in cause && isQuota(cause.inner))) return 'cihazda yer kalmadı'
+  return 'message' in cause ? String(cause.message) : ''
+}
+
+function isQuota(e: unknown): boolean {
+  return !!e && typeof e === 'object' && 'name' in e && e.name === 'QuotaExceededError'
 }
 
 export function errorMessage(e: unknown): string {
