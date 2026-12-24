@@ -25,7 +25,11 @@ beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()))
   vi.stubGlobal(
     'matchMedia',
-    vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
+    vi.fn<() => object>(() => ({
+      matches: false,
+      addEventListener: vi.fn<() => void>(),
+      removeEventListener: vi.fn<() => void>(),
+    })),
   )
 })
 afterEach(() => {
@@ -37,7 +41,7 @@ afterEach(() => {
 })
 
 function stubShare(share: () => Promise<void>) {
-  vi.stubGlobal('navigator', { canShare: () => true, share: vi.fn(share) })
+  vi.stubGlobal('navigator', { canShare: () => true, share: vi.fn<() => Promise<void>>(share) })
 }
 
 async function pick(content: string) {
@@ -78,8 +82,8 @@ describe('saveBackupFile', () => {
 
   it('paylaşım desteklenmiyorsa ya da başarısızsa indirir', async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    URL.createObjectURL = vi.fn(() => 'blob:x')
-    URL.revokeObjectURL = vi.fn()
+    URL.createObjectURL = vi.fn<() => string>(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn<() => void>()
     vi.stubGlobal('navigator', {})
     expect(await saveBackupFile()).toBe(true)
     stubShare(() => Promise.reject(new DOMException('yasak', 'NotAllowedError')))
@@ -102,7 +106,7 @@ describe('BackupSection', () => {
 
   it('onay reddedilirse veri değişmez', async () => {
     await restoreBackup(sampleBackup())
-    const confirm = vi.fn(() => false)
+    const confirm = vi.fn<() => boolean>(() => false)
     vi.stubGlobal('confirm', confirm)
     wrapper = mount(BackupSection)
     await pick(JSON.stringify({ ...sampleBackup(), occurrences: [], items: [] }))
@@ -115,7 +119,7 @@ describe('BackupSection', () => {
   it('onaylanınca veriyi değiştirip uygulamayı yeniden yükler', async () => {
     vi.stubGlobal(
       'confirm',
-      vi.fn(() => true),
+      vi.fn<() => boolean>(() => true),
     )
     wrapper = mount(BackupSection)
     await pick(JSON.stringify(sampleBackup()))

@@ -48,7 +48,7 @@ const themes: { value: ThemePreference; label: string }[] = [
       <div class="space-y-1 border-y border-line py-3.5">
         <p class="font-medium">Duely</p>
         <p class="text-sm text-fg-muted">Halil İlgez tarafından geliştirildi.</p>
-        <p class="text-xs text-fg-subtle">© {{ year }} Halil İlgez. Tüm hakları saklıdır.</p>
+        <p class="text-xs text-fg-subtle">© {{ year }} Halil İlgez. MIT lisansı.</p>
       </div>
     </section>
   </div>
