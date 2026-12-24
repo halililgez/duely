@@ -1,5 +1,6 @@
 import { db, newId } from './db'
 import { DataError } from './errors'
+import { assertRow } from './schema'
 import type { Category } from '@/domain/cashflow'
 
 export async function fetchCategories(): Promise<Category[]> {
@@ -14,7 +15,9 @@ export async function fetchCategories(): Promise<Category[]> {
 export type CategoryDraft = Omit<Category, 'id'> & { id?: string }
 
 function toRecord(c: CategoryDraft, id: string): Category {
-  return { id, name: c.name.trim(), color: c.color, kind: c.kind, sortOrder: c.sortOrder }
+  const record = { id, name: c.name.trim(), color: c.color, kind: c.kind, sortOrder: c.sortOrder }
+  assertRow('categories', record)
+  return record
 }
 
 const isDuplicate = (e: unknown) => e instanceof Error && e.name === 'ConstraintError'

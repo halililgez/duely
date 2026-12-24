@@ -1,9 +1,11 @@
 import { db, newId, type ItemRecord } from './db'
 import { DataError } from './errors'
+import { assertRow } from './schema'
 import type { Kurus } from '@/domain/money'
 import type { IsoDate } from '@/domain/dates'
 import type { CashflowItem, OccurrenceRecord } from '@/domain/cashflow'
 
+// oxlint-disable-next-line no-unused-vars
 const toItem = ({ createdAt: _, ...item }: ItemRecord): CashflowItem => item
 
 export async function fetchCashflow(): Promise<{
@@ -56,7 +58,9 @@ export async function saveCashflowItem(draft: CashflowItemDraft): Promise<Cashfl
       if (item.categoryId && !(await db.categories.get(item.categoryId))) {
         throw new DataError('Kategori bulunamadı')
       }
-      await db.items.put({ ...item, createdAt: existing?.createdAt ?? new Date().toISOString() })
+      const record = { ...item, createdAt: existing?.createdAt ?? new Date().toISOString() }
+      assertRow('items', record)
+      await db.items.put(record)
     })
   } catch (e) {
     throw new DataError('Kayıt kaydedilemedi', e)
@@ -104,6 +108,7 @@ export async function upsertOccurrence(
         completedAt: patch.completedAt,
         isSkipped: patch.isSkipped,
       }
+      assertRow('occurrences', record)
       await db.occurrences.put(record)
       return record
     })
