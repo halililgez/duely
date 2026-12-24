@@ -38,7 +38,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Supabase istekleri asla önbelleğe alınmaz; yalnızca uygulama kabuğu.
+        // Uygulama kabuğu önbelleğe alınır; veri IndexedDB'dedir.
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
       },

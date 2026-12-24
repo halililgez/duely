@@ -8,32 +8,26 @@ sayı formatı tr-TR. Bildirim/hatırlatma yok.
 | Parça | Teknoloji | Nerede |
 |---|---|---|
 | Uygulama | Vue 3 + Vite + TS, Pinia, Vue Router, Tailwind v4, vite-plugin-pwa | Vercel (Hobby) |
-| Veri + giriş | Supabase: PostgreSQL, Auth (email/şifre), Row Level Security | Supabase free |
-| Bakım | GitHub Actions: keep-alive (projeyi uyanık tutar) + haftalık şifreli `pg_dump` | GitHub |
+| Veri | IndexedDB (Dexie) | Cihaz |
+| Yedek | Elle dışa/içe aktarılan sürüm numaralı JSON dosyası | Kullanıcı |
 
-Sunucu kodu yok. Uygulama `supabase-js` ile doğrudan veritabanına konuşur; erişimi RLS korur.
+Sunucu kodu, veritabanı hizmeti ve giriş yok. `src/data/` IndexedDB'ye erişir ve tablolar arası kuralları
+transaction içinde uygular (borç + taksit planı birlikte yazılır, silmeler bağlı kayıtları da siler).
 Hesaplama mantığı (taksit planı, tekrar kuralları, ekstre tahmini, özetler) `src/domain/` altında saf
-TypeScript fonksiyonlarıdır ve Vitest ile test edilir.
-
-## Güvenlik
-
-- Supabase Auth'ta kayıt (sign-up) kapalı; tek kullanıcı panelden elle oluşturulur.
-- Her tabloda `user_id uuid not null default auth.uid()` + RLS: `user_id = auth.uid()` (select/insert/update/delete).
-  Anon/publishable key uygulamada görünür; RLS sayesinde girişsiz kimse veri okuyamaz.
-- Oturum supabase-js tarafından tutulur (localStorage). Service role key hiçbir zaman frontend'e/repoya girmez.
-- Secret'lar `.env` (lokal) ve Vercel/GitHub secrets'ta; repoda yalnızca `.env.example`.
+TypeScript fonksiyonlarıdır ve Vitest ile test edilir. Taşıma ve yedek adımları: [README](../README.md).
 
 ## Para ve tarih kuralları
 
-- Veritabanında para `numeric(14,2)`. Uygulamada tutarlar **kuruş cinsinden tam sayı** ile hesaplanır
-  (`src/domain/money.ts`), float aritmetiği yapılmaz. Bölmede kalan kuruş son taksite eklenir.
+- Tutarlar **kuruş cinsinden tam sayı** olarak saklanır ve hesaplanır (`src/domain/money.ts`), float aritmetiği
+  yapılmaz. Bölmede kalan kuruş son taksite eklenir.
 - Vade tarihleri `date` (`'YYYY-MM-DD'` string olarak taşınır, `Date` nesnesine çevrilmez → saat dilimi kayması yok).
   "Bugün" Europe/Istanbul'a göre hesaplanır.
 - Ayın olmayan günü (31 vb.) → ayın son günü. Hafta sonu kaydırma kayıt bazında opsiyonel (pazartesiye; resmi tatil yok).
 
 ## Domain modeli (tablolar)
 
-Tüm tablolarda ayrıca `id uuid pk`, `user_id`, `created_at` vardır.
+Tüm kayıtlarda `id` (UUID) vardır; borç ve gelir/gider kalemlerinde ayrıca `createdAt`. Alan adları kodda
+camelCase'dir.
 
 ```
 categories            name, color, icon, kind: income|expense|both
@@ -71,21 +65,22 @@ listesinde birleştirir; dashboard, yaklaşanlar ve "şu tarihe kadar ne lazım"
 duely/
 ├─ src/
 │  ├─ domain/        saf hesaplama: money, dates, debt, recurrence, cashflow, calendar (+ *.test.ts)
-│  ├─ data/          supabase client + tablo bazında erişim fonksiyonları
-│  ├─ stores/        Pinia (auth, ui, debts, cashflow, categories)
+│  ├─ data/          IndexedDB şeması, tablo bazında erişim fonksiyonları, yedek
+│  ├─ stores/        Pinia (ui, debts, cashflow, categories)
 │  ├─ views/         sayfalar
 │  ├─ components/    ortak bileşenler (Money, TabBar, ProgressBar, ...)
 │  └─ router/
-├─ supabase/migrations/   SQL şema + RLS
-├─ .github/workflows/     ci, keep-alive, backup
+├─ scripts/          Supabase'den taşıma sorgusu
+├─ .github/workflows/     ci
 └─ docs/
 ```
 
 ## Fazlar
 
-0. İskelet: Vue/Tailwind/PWA, Supabase client, login + auth guard, tab bar, karanlık mod, rakam gizleme, para/tarih yardımcıları + testler
+0. İskelet: Vue/Tailwind/PWA, tab bar, karanlık mod, rakam gizleme, para/tarih yardımcıları + testler
 1. Borçlar (plan üretici + testler)
 2. Gelir/Gider + kategoriler (tekrar motoru + testler)
 3. Kredi kartı ayrı özellik olmaktan çıkar (Gelir-Gider gideri); Borçlar'da **Bu ay / Genel** geçişi
 4. Dashboard: aylık bilanço (Bu ay / Genel), yaklaşanlar, borçsuzluk, maaşa kadar, grafikler, kolay borç ekleme, arama, hızlı ekleme ✅
-5. Canlı ortam: Vercel deploy, GitHub Actions keep-alive + haftalık yedek, CI ✅
+5. Canlı ortam: Vercel deploy, CI ✅
+6. Cihazda veri: Supabase ve giriş kaldırıldı, elle yedek ✅

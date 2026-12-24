@@ -1,57 +1,59 @@
-import { supabase } from './supabase'
+import { db, newId } from './db'
 import { DataError } from './errors'
-import type { Category, CategoryKind } from '@/domain/cashflow'
-
-interface CategoryRow {
-  id: string
-  name: string
-  color: string
-  kind: CategoryKind
-  sort_order: number
-}
-
-const map = (r: CategoryRow): Category => ({
-  id: r.id,
-  name: r.name,
-  color: r.color,
-  kind: r.kind,
-  sortOrder: r.sort_order,
-})
+import { assertRow } from './schema'
+import type { Category } from '@/domain/cashflow'
 
 export async function fetchCategories(): Promise<Category[]> {
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id, name, color, kind, sort_order')
-    .order('sort_order')
-    .order('name')
-  if (error) throw new DataError('Kategoriler yüklenemedi', error)
-  return (data as CategoryRow[]).map(map)
+  try {
+    const all = await db.categories.toArray()
+    return all.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'tr'))
+  } catch (e) {
+    throw new DataError('Kategoriler yüklenemedi', e)
+  }
 }
 
 export type CategoryDraft = Omit<Category, 'id'> & { id?: string }
 
-function toRow(c: CategoryDraft) {
-  return { name: c.name.trim(), color: c.color, kind: c.kind, sort_order: c.sortOrder }
+function toRecord(c: CategoryDraft, id: string): Category {
+  const record = { id, name: c.name.trim(), color: c.color, kind: c.kind, sortOrder: c.sortOrder }
+  assertRow('categories', record)
+  return record
 }
 
+const isDuplicate = (e: unknown) => e instanceof Error && e.name === 'ConstraintError'
+
 export async function saveCategory(draft: CategoryDraft): Promise<Category> {
-  const query = draft.id
-    ? supabase.from('categories').update(toRow(draft)).eq('id', draft.id)
-    : supabase.from('categories').insert(toRow(draft))
-  const { data, error } = await query.select('id, name, color, kind, sort_order').single()
-  if (error) {
-    if (error.code === '23505') throw new DataError('Bu adda bir kategori zaten var')
-    throw new DataError('Kategori kaydedilemedi', error)
+  const record = toRecord(draft, draft.id ?? newId())
+  try {
+    await db.transaction('rw', db.categories, async () => {
+      if (!draft.id) await db.categories.add(record)
+      else if (await db.categories.get(draft.id)) await db.categories.put(record)
+      else throw new DataError('Kategori bulunamadı')
+    })
+  } catch (e) {
+    if (isDuplicate(e)) throw new DataError('Bu adda bir kategori zaten var')
+    throw new DataError('Kategori kaydedilemedi', e)
   }
-  return map(data as CategoryRow)
+  return record
 }
 
 export async function insertCategories(drafts: CategoryDraft[]): Promise<void> {
-  const { error } = await supabase.from('categories').insert(drafts.map(toRow))
-  if (error) throw new DataError('Kategoriler eklenemedi', error)
+  try {
+    await db.transaction('rw', db.categories, () =>
+      db.categories.bulkAdd(drafts.map((d) => toRecord(d, newId()))),
+    )
+  } catch (e) {
+    throw new DataError('Kategoriler eklenemedi', e)
+  }
 }
 
 export async function deleteCategory(id: string): Promise<void> {
-  const { error } = await supabase.from('categories').delete().eq('id', id)
-  if (error) throw new DataError('Kategori silinemedi', error)
+  try {
+    await db.transaction('rw', db.categories, db.items, async () => {
+      await db.items.where('categoryId').equals(id).modify({ categoryId: null })
+      await db.categories.delete(id)
+    })
+  } catch (e) {
+    throw new DataError('Kategori silinemedi', e)
+  }
 }

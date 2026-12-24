@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { LogOut } from 'lucide-vue-next'
-import { useAuthStore } from '@/stores/auth'
+import BackupSection from '@/components/BackupSection.vue'
 import { useUiStore, type ThemePreference } from '@/stores/ui'
 
-const auth = useAuthStore()
 const ui = useUiStore()
-const router = useRouter()
 const year = new Date().getFullYear()
 
 const themes: { value: ThemePreference; label: string }[] = [
@@ -14,12 +10,6 @@ const themes: { value: ThemePreference; label: string }[] = [
   { value: 'light', label: 'Açık' },
   { value: 'dark', label: 'Koyu' },
 ]
-
-async function logout() {
-  await auth.signOut()
-  // Tam yeniden yükleme: bellekteki tüm veriler (store'lar) temizlensin.
-  window.location.replace(router.resolve({ name: 'login' }).href)
-}
 </script>
 
 <template>
@@ -51,26 +41,14 @@ async function logout() {
       </div>
     </section>
 
-    <section class="space-y-2">
-      <h2 class="section-title">Hesap</h2>
-      <div class="list">
-        <p class="py-3.5 text-fg-muted">{{ auth.email }}</p>
-        <button
-          type="button"
-          class="flex w-full items-center gap-2 py-3.5 font-semibold text-danger"
-          @click="logout"
-        >
-          <LogOut class="size-4" /> Çıkış yap
-        </button>
-      </div>
-    </section>
+    <BackupSection />
 
     <section class="space-y-2">
       <h2 class="section-title">Hakkında</h2>
       <div class="space-y-1 border-y border-line py-3.5">
         <p class="font-medium">Duely</p>
         <p class="text-sm text-fg-muted">Halil İlgez tarafından geliştirildi.</p>
-        <p class="text-xs text-fg-subtle">© {{ year }} Halil İlgez. Tüm hakları saklıdır.</p>
+        <p class="text-xs text-fg-subtle">© {{ year }} Halil İlgez. MIT lisansı.</p>
       </div>
     </section>
   </div>

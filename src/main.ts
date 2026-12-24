@@ -16,3 +16,6 @@ app.use(router)
 app.mount('#app')
 
 registerSW({ immediate: true })
+
+// Tarayıcı yer açarken verileri silmesin; reddedilebilir, asıl güvence yedek dosyası.
+void navigator.storage?.persist?.()
